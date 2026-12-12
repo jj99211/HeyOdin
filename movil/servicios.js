@@ -4,7 +4,7 @@
 "use strict";
 const OGServ = (() => {
   // Servidores públicos de Overpass: se prueban por orden si uno no responde.
-  // (12/12/2026: overpass-api.de veta las IP de Digi, la de casa y la de los datos móviles; kumi.systems y mail.ru fallaban a ratos)
+  // (12/12/2026: overpass-api.de vetaba algunos rangos de IP; kumi.systems y mail.ru fallaban a ratos)
   const OVERPASS = ["https://overpass-api.de/api/interpreter",
                     "https://overpass.kumi.systems/api/interpreter",
                     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
