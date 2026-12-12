@@ -17,7 +17,7 @@ a { color: #1d6b5a; }
 #aqui-caja { margin: 0 0 6px; padding: 14px; border-radius: 16px; border: 1px solid #e3dcc8;
              background: linear-gradient(180deg, #f7f1e3 0%, #ffffff 70%); }
 .aqui-fila { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.aqui-fila img { flex: none; border-radius: 14px; background: linear-gradient(160deg, #f3ead3, #d9eadf); padding: 4px; }
+.aqui-fila img { flex: none; border-radius: 18px; }
 .aqui-texto b { display: block; font-size: 20px; color: #123f3a; }
 .aqui-texto span { font-size: 14px; color: #555; }
 #aqui-caja .suave { margin: 10px 0 0; }
@@ -141,6 +141,7 @@ dialog select { display: block; width: 100%; font: inherit; padding: 8px; border
 #dlg-categorias { max-height: 86vh; }
 .creditos-cab { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
 .creditos-cab h2 { margin: 0; }
+.creditos-cab img { border-radius: 12px; }
 #dlg-creditos { max-height: 88vh; font-size: 15px; }
 #dlg-creditos h3 { font-size: 16px; margin: 12px 0 4px; }
 #dlg-creditos ul { padding-left: 20px; margin: 0; }
