@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OdinGeo</title>
+<meta name="description" content="Servicios para el viajero cerca de ti o a lo largo de tu ruta: dormir, comer, agua, bici, transporte y salud, también sin cobertura.">
+<meta name="theme-color" content="#123f3a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="cabecera">
+  <svg class="fondo-track" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-10 140 C 60 120, 90 60, 160 80 S 260 150, 300 90 S 370 20, 410 30" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="10" stroke-linecap="round"/>
+    <path d="M-10 140 C 60 120, 90 60, 160 80 S 260 150, 300 90 S 370 20, 410 30" fill="none" stroke="#e8a33c" stroke-opacity=".6" stroke-width="3.5" stroke-dasharray="10 7" stroke-linecap="round"/>
+  </svg>
+  <div class="marca">
+    <div><h1>OdinGeo</h1><p>Dónde dormir, comer, beber agua o arreglar la bici, aquí o a lo largo de tu ruta</p></div>
+  </div>
+</header>
+
+<!-- ---------- portada -->
+<main id="pantalla-lista">
+  <p id="aviso-lista" class="aviso" hidden></p>
+  <section id="aqui-caja">
+    <div class="aqui-fila">
+      <img src="odingeo.svg" alt="OdinGeo" width="88" height="88">
+      <div class="aqui-texto"><b>¿Qué hay cerca?</b><span>Los servicios que elijas a tu alrededor, al momento</span></div>
+    </div>
+    <button type="button" class="boton principal grande" id="buscar-aqui"><span aria-hidden="true">🔎</span> Buscar aquí</button>
+    <p class="suave">Sin ruta. Descarga los servicios de OpenStreetMap y un mapa del IGN de unos 3 km a tu alrededor, con más detalle cerca del punto (hace falta cobertura; después funciona sin ella).</p>
+    <div id="lugar-guardado"></div>
+  </section>
+
+  <details class="seccion-cat">
+    <summary><h2 class="seccion">Qué buscar <small id="cat-resumen"></small></h2></summary>
+    <div id="categorias" class="categorias"></div>
+  </details>
+
+  <h2 class="seccion">Rutas</h2>
+  <section id="lista" aria-live="polite"></section>
+  <section id="venb" hidden>
+    <h2 class="seccion con-logo"><img src="venb.png" alt="" width="28" height="28"> En VenB móvil</h2>
+    <p class="suave">Rutas guardadas en VenB móvil en este móvil. Al añadir una, OdinGeo guarda su propia copia y descarga sus servicios.</p>
+    <div id="lista-venb"></div>
+  </section>
+  <p><label class="boton principal" for="archivo"><span aria-hidden="true">＋</span> Añadir una ruta</label>
+     <input type="file" id="archivo" accept=".gpx,.json,application/gpx+xml,application/json,application/octet-stream" hidden></p>
+  <details class="ayuda">
+    <summary>Cómo se usa</summary>
+    <ol>
+      <li><b>Qué buscar.</b> Marca arriba las categorías que te interesan (también desde el mapa, con <b>☰</b>). Solo cambian lo que se ve: se descarga todo, así que puedes cambiarlas sin cobertura.</li>
+      <li><b>Con cobertura</b> (en casa, antes de salir): pulsa <b>Añadir una ruta</b> y elige un GPX o el archivo <code>.venb.json</code> que crea VenB con «Llevar al móvil». Las rutas que ya tengas en VenB móvil salen en «En VenB móvil»: pulsa <b>Añadir</b>. Elige la distancia al track y, si quieres, la hora de salida, y pulsa <b>Descargar servicios</b>.</li>
+      <li><b>En la ruta, sin cobertura</b>: pulsa <b>📍 Estoy aquí</b> o toca un sitio del mapa. Verás el siguiente servicio de cada tipo por delante (km, distancia al track y hora prevista de paso), lo que tienes cerca y la lista de los próximos kilómetros. Si te sales de la franja descargada, puedes pasar a <b>Buscar aquí</b> en ese punto.</li>
+      <li><b>Toca un servicio</b> (en el mapa o en una lista) para ver su ficha: horario y si está abierto ahora o cuando pases, dirección, distancia, teléfono, web y enlaces a Google Maps y OpenStreetMap.</li>
+      <li><b>Sin ruta: 🔎 Buscar aquí.</b> Con cobertura, busca tu posición y descarga los servicios de unos 3 km a la redonda y un mapa del IGN (con más detalle cerca). Toca otro sitio: fuera de los círculos se descarga su zona. <b>⌖</b> vuelve a tu posición. Se guardan las últimas 8 zonas durante 30 días; las más antiguas se borran solas, nunca la de tu posición.</li>
+      <li><b>El mapa</b> se mueve y amplía con los dedos. En las rutas es el que VenB móvil guardó; si la ruta no está en VenB móvil, se descarga un mapa básico del IGN en una franja a lo largo del track.</li>
+    </ol>
+    <p>Tu posición se calcula en el móvil y no se envía a ningún sitio. Para descargar los servicios se envía a OpenStreetMap el track o el punto, sin nada más.</p>
+  </details>
+  <p class="legal">Servicios de OpenStreetMap: pueden faltar o estar desactualizados, y los horarios son orientativos. Si dependes de un servicio (agua, comida, alojamiento), confírmalo antes de salir.</p>
+</main>
+
+<!-- ---------- mapa: una ruta o «Buscar aquí» -->
+<main id="pantalla-ruta" hidden>
+  <div id="barra-ruta">
+    <button type="button" id="volver" aria-label="Volver">←</button>
+    <div class="titulo"><b id="ruta-nombre"></b><small id="ruta-datos"></small></div>
+    <button type="button" id="ver-categorias" aria-label="Qué buscar" title="Qué buscar">☰</button>
+  </div>
+  <div id="mapa"></div>
+  <p id="aviso-mapa" hidden></p>
+  <div id="botones-ruta">
+    <button type="button" class="boton principal" id="estoy-aqui"><span aria-hidden="true">📍</span> Estoy aquí</button>
+    <button type="button" class="boton" id="centrar" title="Centrar el mapa en tu posición" aria-label="Centrar el mapa en tu posición" hidden>⌖</button>
+    <button type="button" class="boton" id="actualizar" title="Vuelve a descargar los servicios (hace falta cobertura)">↻ Servicios</button>
+  </div>
+  <p id="pista"></p>
+  <section id="resultado" hidden aria-live="polite">
+    <button type="button" id="cerrar-resultado" aria-label="Cerrar">✕</button>
+    <div id="resultado-cuerpo"></div>
+  </section>
+</main>
+
+<!-- ---------- añadir una ruta -->
+<dialog id="dlg-nueva" aria-labelledby="nueva-titulo">
+  <h2 id="nueva-titulo">Añadir una ruta</h2>
+  <p id="nueva-info"></p>
+  <label>Nombre <input type="text" id="nueva-nombre" maxlength="80"></label>
+  <label>Servicios a menos de <select id="nueva-franja"></select></label>
+  <p class="suave">del track, a cada lado. Más distancia, más servicios y más datos que descargar.</p>
+  <label>Salida (opcional) <input type="datetime-local" id="nueva-salida"></label>
+  <label id="nueva-vel-caja">Velocidad media (km/h) <input type="number" id="nueva-vel" min="3" max="60" step="1"></label>
+  <p class="suave">Con la hora de salida, OdinGeo calcula a qué hora pasas por cada servicio y si estará abierto.</p>
+  <progress id="nueva-barra" max="100" hidden></progress>
+  <p id="nueva-estado" class="suave" aria-live="polite"></p>
+  <p class="botones"><button type="button" class="boton principal" id="nueva-guardar">Descargar servicios y guardar</button>
+     <button type="button" class="boton" id="nueva-cancelar">Cancelar</button></p>
+</dialog>
+
+<!-- ---------- categorías, desde el mapa -->
+<dialog id="dlg-categorias" aria-labelledby="cat-titulo">
+  <h2 id="cat-titulo">Qué buscar</h2>
+  <div id="categorias-dlg" class="categorias"></div>
+  <p class="botones"><button type="button" class="boton principal" id="categorias-cerrar">Hecho</button></p>
+</dialog>
+
+<!-- ---------- créditos -->
+<dialog id="dlg-creditos" aria-labelledby="creditos-titulo">
+  <div class="creditos-cab"><img src="odingeo.svg" alt="" width="64" height="64"><div><h2 id="creditos-titulo">OdinGeo</h2><small>versión <span id="creditos-version"></span></small></div></div>
+  <p><b>OdinGeo es un proyecto para ofrecer ayuda al viajero.</b> Quien recorre caminos y carreteras en bici, a pie o en cualquier medio, sobre todo por lugares poco poblados o desconocidos, necesita saber dónde puede dormir, comer, beber agua, descansar, arreglar la bici o encontrar un tren, un médico o una farmacia. OdinGeo los busca alrededor de tu ruta o del punto que elijas y los guarda en el móvil para consultarlos sin cobertura.</p>
+  <p><b>Por qué Odín.</b> En la mitología nórdica, Odín recorre el mundo disfrazado de caminante, con capa y sombrero de ala ancha, bajo nombres como <i>Vegtam</i>, «el acostumbrado al camino», o <i>Gangleri</i>, «el cansado de caminar». Llama a las puertas pidiendo fuego, comida y techo, y pone a prueba la hospitalidad de quien lo recibe. Los consejos del <i>Hávamál</i>, atribuidos a Odín, lo dicen así: «Fuego necesita el que llega con las rodillas heladas; comida y ropa precisa quien ha cruzado los montes. Agua necesita el que llega a la mesa, una toalla y una buena acogida». <i>Geo</i> es la tierra y su mapa: OdinGeo es el caminante que sabe dónde encontrar acogida.</p>
+  <p><b>Familia.</b> OdinGeo es hermana de VenB (rutas en bici) y de DragonFly (restricciones para volar el dron): lee las rutas de VenB móvil sin modificarlas y comparte con DragonFly la forma de guardar el mapa ocupando poco espacio.</p>
+  <h3>Datos y programas</h3>
+  <ul>
+    <li>Servicios: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL), por medio de Overpass.</li>
+    <li>Mapas: Instituto Geográfico Nacional (IGN Base, CC BY 4.0) y los que guarda VenB móvil (IGN, OpenTopoMap).</li>
+    <li>Mapa base: Natural Earth (dominio público) y GeoNames (CC BY 4.0).</li>
+    <li>Leaflet (BSD 2-Clause).</li>
+  </ul>
+  <p class="legal">OdinGeo © José A. Jiménez (<a href="https://www.vivirenbici.es" target="_blank" rel="noopener">vivirenbici.es</a>) · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Información orientativa: OdinGeo no garantiza que un servicio exista, esté abierto o tenga plazas.</p>
+  <p class="botones"><button type="button" class="boton principal" id="creditos-cerrar">Cerrar</button></p>
+</dialog>
+
+<footer id="pie"><a class="familia" href="https://www.vivirenbici.es" target="_blank" rel="noopener"><img src="venb.png" alt="" width="40" height="40"><span>Hermana de <b>VenB</b>, rutas en bici</span></a><span>OdinGeo <span id="version"></span> · <button type="button" class="enlace" id="abrir-creditos">Créditos</button> · © José A. Jiménez (<a href="https://www.vivirenbici.es" target="_blank" rel="noopener">vivirenbici.es</a>) · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · Servicios © colaboradores de OpenStreetMap · Mapa: IGN · Mapa base: Natural Earth y GeoNames (CC BY 4.0)</span></footer>
+
+<script>const VERSION_APP = "__VERSION__";</script>
+<script src="leaflet.js"></script>
+<script src="servicios.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+// OdinGeo: servicios para el viajero a partir de OpenStreetMap. Categorías, consulta a Overpass, horarios y ficha.
+// Sin interfaz: lo usa app.js. Los datos de OpenStreetMap son © colaboradores de OpenStreetMap (ODbL).
+// OdinGeo © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
+"use strict";
+const OGServ = (() => {
+  // Servidores públicos de Overpass: se prueban por orden si uno no responde.
+  // (12/12/2026: overpass-api.de tenía vetada la IP de casa y private.coffee fallaba; kumi.systems respondía, con CORS)
+  const OVERPASS = ["https://overpass-api.de/api/interpreter",
+                    "https://overpass.kumi.systems/api/interpreter",
+                    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+                    "https://overpass.private.coffee/api/interpreter"];
+
+  // Categorías, en el orden en que se muestran. La primera que encaja se queda con el elemento.
+  // g: grupo del menú; def: marcada por defecto.
+  const CATS = [
+    { id: "hotel", g: "Dormir", n: "Hoteles y pensiones", e: "🛏️", def: 1, t: t => /^(hotel|motel|guest_house|apartment|chalet)$/.test(t.tourism) },
+    { id: "albergue", g: "Dormir", n: "Albergues", e: "🏠", def: 1, t: t => t.tourism === "hostel" },
+    { id: "camping", g: "Dormir", n: "Campings y zonas de acampada", e: "⛺", def: 1, t: t => /^(camp_site|caravan_site)$/.test(t.tourism) },
+    { id: "refugio", g: "Dormir", n: "Refugios", e: "🛖", def: 0, t: t => /^(alpine_hut|wilderness_hut)$/.test(t.tourism) || (t.amenity === "shelter" && /^(basic_hut|lean_to)$/.test(t.shelter_type)) },
+    { id: "cafe", g: "Comer y beber", n: "Cafeterías y bares", e: "☕", def: 1, t: t => /^(cafe|bar|pub)$/.test(t.amenity) },
+    { id: "restaurante", g: "Comer y beber", n: "Restaurantes", e: "🍽️", def: 1, t: t => /^(restaurant|fast_food)$/.test(t.amenity) },
+    { id: "tienda", g: "Comer y beber", n: "Supermercados y tiendas de comida", e: "🛒", def: 1, t: t => /^(supermarket|convenience|bakery|greengrocer|general)$/.test(t.shop) },
+    { id: "agua", g: "Agua y descanso", n: "Agua potable", e: "🚰", def: 1, t: t => /^(drinking_water|water_point)$/.test(t.amenity) || ((t.man_made === "water_tap" || t.natural === "spring") && t.drinking_water === "yes") },
+    { id: "aseo", g: "Agua y descanso", n: "Aseos y duchas", e: "🚻", def: 0, t: t => /^(toilets|shower)$/.test(t.amenity) },
+    { id: "descanso", g: "Agua y descanso", n: "Áreas de descanso", e: "🌳", def: 0, t: t => t.tourism === "picnic_site" || /^(rest_area|services)$/.test(t.highway) || (t.amenity === "shelter" && t.shelter_type !== "public_transport") },
+    { id: "bici", g: "Bici", n: "Tiendas y talleres de bici", e: "🚲", def: 1, t: t => t.shop === "bicycle" },
+    { id: "reparacion", g: "Bici", n: "Puntos de reparación de bici", e: "🔧", def: 1, t: t => t.amenity === "bicycle_repair_station" },
+    { id: "recarga", g: "Bici", n: "Recarga de bici eléctrica", e: "🔌", def: 0, t: t => t.amenity === "charging_station" },
+    { id: "gasolinera", g: "Vehículos", n: "Gasolineras", e: "⛽", def: 0, t: t => t.amenity === "fuel" },
+    { id: "taller", g: "Vehículos", n: "Talleres de coche y moto", e: "🛠️", def: 0, t: t => /^(car_repair|motorcycle_repair|tyres)$/.test(t.shop) },
+    { id: "tren", g: "Transporte", n: "Estaciones de tren", e: "🚆", def: 1, t: t => /^(station|halt)$/.test(t.railway) && !/^(subway|light_rail|funicular|monorail)$/.test(t.station) },
+    { id: "bus", g: "Transporte", n: "Estaciones de autobús", e: "🚌", def: 1, t: t => t.amenity === "bus_station" },
+    { id: "farmacia", g: "Salud", n: "Farmacias", e: "💊", def: 1, t: t => t.amenity === "pharmacy" },
+    { id: "medico", g: "Salud", n: "Hospitales y centros de salud", e: "🏥", def: 1, t: t => /^(hospital|clinic|doctors)$/.test(t.amenity) },
+    { id: "correos", g: "Servicios", n: "Oficinas de correos", e: "✉️", def: 0, t: t => t.amenity === "post_office" },
+    { id: "ayuntamiento", g: "Servicios", n: "Ayuntamientos", e: "🏛️", def: 0, t: t => t.amenity === "townhall" },
+    { id: "cajero", g: "Servicios", n: "Cajeros y bancos", e: "🏧", def: 0, t: t => /^(atm|bank)$/.test(t.amenity) },
+    { id: "turismo", g: "Servicios", n: "Oficinas de turismo", e: "ℹ️", def: 0, t: t => t.tourism === "information" },
+    { id: "policia", g: "Servicios", n: "Policía y Guardia Civil", e: "👮", def: 0, t: t => t.amenity === "police" },
+  ];
+  const POR_ID = Object.fromEntries(CATS.map(c => [c.id, c]));
+  const GRUPOS = [...new Set(CATS.map(c => c.g))];
+
+  // Lo que se pide a Overpass: se descarga todo lo de todas las categorías, para poder cambiar la selección sin cobertura.
+  const FILTROS = [
+    '["amenity"~"^(cafe|bar|pub|restaurant|fast_food|drinking_water|water_point|toilets|shower|shelter|bicycle_repair_station|fuel|bus_station|pharmacy|hospital|clinic|doctors|post_office|townhall|atm|bank|police)$"]',
+    '["tourism"~"^(hotel|motel|guest_house|apartment|chalet|hostel|camp_site|caravan_site|alpine_hut|wilderness_hut|picnic_site)$"]',
+    '["tourism"="information"]["information"="office"]',
+    '["shop"~"^(supermarket|convenience|bakery|greengrocer|general|bicycle|car_repair|motorcycle_repair|tyres)$"]',
+    '["railway"~"^(station|halt)$"]',
+    '["highway"~"^(rest_area|services)$"]',
+    '["man_made"="water_tap"]["drinking_water"="yes"]',
+    '["natural"="spring"]["drinking_water"="yes"]',
+    '["amenity"="charging_station"]["bicycle"="yes"]',
+  ];
+
+  const conTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("sin respuesta (cobertura)")), ms))]);
+
+  // zona: "around:R,lat,lon,lat,lon…" (una línea o un punto)
+  function consulta(zona) {
+    return `[out:json][timeout:120];(${FILTROS.map(f => `nwr${f}(${zona});`).join("")});out center tags qt;`;
+  }
+  async function overpass(q) {
+    let ultimo = null;
+    // kumi.systems reparte entre varias máquinas y algunas fallan al momento: se reintenta mientras el fallo sea rápido
+    for (const url of OVERPASS) for (let intento = 0; intento < 8; intento++) {
+      const t0 = Date.now(), rapido = () => Date.now() - t0 < 5000;
+      try {
+        const r = await conTiempo(fetch(url, { method: "POST", body: new URLSearchParams({ data: q }) }), 150000);
+        if (!r.ok) { ultimo = new Error(`OpenStreetMap ha respondido con un error (${r.status})`); if (r.status === 429 || !rapido()) break; continue; }
+        // algunos servidores responden 200 con un error (veto, base de datos caída, tiempo agotado): se prueba el siguiente
+        let j;
+        try { j = JSON.parse(await r.text()); } catch (e) { ultimo = new Error("OpenStreetMap ha respondido con un error"); if (!rapido()) break; continue; }
+        if (j.error || !Array.isArray(j.elements) || /runtime error/i.test(j.remark || "")) {
+          ultimo = new Error("OpenStreetMap: " + String(j.error || j.remark || "respuesta no válida").slice(0, 120));
+          if (j.error || !rapido()) break;       // veto o consulta demasiado larga: al siguiente servidor
+          continue;
+        }
+        return j;
+      } catch (e) { ultimo = e; if (!rapido()) break; }
+    }
+    throw ultimo || new Error("OpenStreetMap no responde");
+  }
+
+  // Elemento de Overpass → servicio compacto. Solo se guardan las etiquetas que se enseñan.
+  function compactar(el) {
+    const t = el.tags || {}, cat = CATS.find(c => c.t(t));
+    if (!cat) return null;
+    const la = el.lat ?? (el.center && el.center.lat), lo = el.lon ?? (el.center && el.center.lon);
+    if (la == null || lo == null) return null;
+    const x = {};
+    const pon = (k, ...ks) => { for (const q of ks) if (t[q]) { x[k] = t[q]; return; } };
+    pon("tel", "phone", "contact:phone", "contact:mobile", "mobile");
+    pon("web", "website", "contact:website", "url");
+    pon("mail", "email", "contact:email");
+    pon("h", "opening_hours");
+    pon("calle", "addr:street"); pon("num", "addr:housenumber"); pon("pob", "addr:city", "addr:town", "addr:village", "addr:place");
+    pon("cp", "addr:postcode");
+    pon("cocina", "cuisine"); pon("estrellas", "stars"); pon("pago", "fee"); pon("op", "operator"); pon("marca", "brand");
+    pon("desc", "description"); pon("silla", "wheelchair"); pon("bici", "service:bicycle:repair");
+    return { id: el.type[0] + el.id, la: +la.toFixed(6), lo: +lo.toFixed(6), c: cat.id, n: t.name || t.brand || "", x };
+  }
+  function leer(j, vistos, sal) {
+    for (const el of j.elements || []) {
+      const s = compactar(el);
+      if (s && !vistos.has(s.id)) { vistos.add(s.id); sal.push(s); }
+    }
+  }
+
+  // A lo largo de un track (pts: [[lat, lon, km, …]] cada 25 m): un punto cada 200 m, en trozos de unos 30 km.
+  async function enTrack(pts, franja, progreso) {
+    const p = pts.filter((_, i) => i % 8 === 0).concat([pts[pts.length - 1]]);
+    const trozos = [];
+    for (let k = 0; k < p.length - 1; k += 149) trozos.push(p.slice(k, k + 150));
+    const vistos = new Set(), sal = [];
+    for (let i = 0; i < trozos.length; i++) {
+      progreso(`OpenStreetMap: tramo ${i + 1} de ${trozos.length}`, i / trozos.length);
+      const zona = `around:${franja},` + trozos[i].map(q => `${q[0].toFixed(5)},${q[1].toFixed(5)}`).join(",");
+      leer(await overpass(consulta(zona)), vistos, sal);
+    }
+    return sal;
+  }
+  async function enCirculo(lat, lon, r, progreso) {
+    progreso("OpenStreetMap: servicios de la zona", 0);
+    const vistos = new Set(), sal = [];
+    leer(await overpass(consulta(`around:${r},${lat.toFixed(5)},${lon.toFixed(5)}`)), vistos, sal);
+    return sal;
+  }
+
+  // ---------- horarios (opening_hours de OSM): lo más común. Devuelve true (abierto), false (cerrado) o null (no se sabe).
+  const DIAS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+  const NOMBRE_DIA = { Mo: "lu", Tu: "ma", We: "mi", Th: "ju", Fr: "vi", Sa: "sá", Su: "do", PH: "festivos" };
+  function diasDe(txt) {
+    const set = new Set();
+    for (const parte of txt.split(",")) {
+      const m = parte.trim().match(/^(Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(Mo|Tu|We|Th|Fr|Sa|Su))?$/);
+      if (!m) return null;
+      const a = DIAS.indexOf(m[1]), b = m[2] ? DIAS.indexOf(m[2]) : a;
+      for (let i = a; ; i = (i + 1) % 7) { set.add(i); if (i === b) break; }
+    }
+    return set;
+  }
+  const min = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+  function abierto(oh, fecha) {
+    if (!oh) return null;
+    // «Mo-Fr 09:00-14:00,Sa 09:00-14:00» (frecuente aunque no sea la norma) = dos reglas
+    const s = oh.trim().replace(/,\s*(?=(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)\b)/g, "; ");
+    if (s === "24/7") return true;
+    const dia = (fecha.getDay() + 6) % 7, ahora = fecha.getHours() * 60 + fecha.getMinutes(), ayer = (dia + 6) % 7;
+    let res = null, entiende = false;
+    for (let regla of s.split(";")) {
+      regla = regla.trim();
+      if (!regla || /^PH\b/.test(regla)) continue;
+      const m = regla.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)+)?(?:,?\s*PH)?\s*(.*)$/);
+      if (!m) return null;
+      const dias = m[1] ? diasDe(m[1].replace(/,\s*$/, "")) : new Set([0, 1, 2, 3, 4, 5, 6]);
+      if (!dias) return null;
+      const horas = m[2].trim();
+      if (/^(off|closed)$/i.test(horas)) { entiende = true; if (dias.has(dia)) res = false; continue; }
+      if (!horas && m[1]) { entiende = true; if (dias.has(dia)) res = true; continue; }
+      const tramos = horas.split(",").map(x => x.trim().match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\+?$/));
+      if (tramos.some(x => !x)) return null;
+      entiende = true;
+      let hoy = false, tocaHoy = dias.has(dia);
+      for (const [, a, b] of tramos) {
+        const i = min(a), f = min(b);
+        if (f > i) { if (tocaHoy && ahora >= i && ahora < f) hoy = true; }
+        else {                                          // pasa de medianoche
+          if (tocaHoy && ahora >= i) hoy = true;
+          if (dias.has(ayer) && ahora < f) hoy = true;
+        }
+      }
+      if (tocaHoy) res = hoy;
+      else if (hoy) res = true;
+    }
+    return entiende ? (res ?? false) : null;
+  }
+  // texto legible del horario: «Mo-Fr 08:00-14:00» → «lu-vi 08:00-14:00»
+  function horarioTxt(oh) {
+    if (!oh) return "";
+    if (oh.trim() === "24/7") return "abierto las 24 horas";
+    return oh.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, d => NOMBRE_DIA[d]).replace(/\boff\b|\bclosed\b/g, "cerrado").replace(/;\s*/g, " · ");
+  }
+
+  function direccion(s) {
+    const x = s.x, calle = [x.calle, x.num].filter(Boolean).join(", ");
+    return [calle, [x.cp, x.pob].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+  }
+  // Google Maps: sin su API (de pago) no se puede saber si el sitio está allí. Se abre una chincheta en las coordenadas
+  // de OSM para buscarlo a ojo y, si tiene nombre, una búsqueda por nombre y población.
+  const googlePunto = s => `https://www.google.com/maps/search/?api=1&query=${s.la},${s.lo}`;
+  function googleNombre(s, pueblo) {
+    if (!s.n) return null;
+    return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.n, s.x.pob || pueblo].filter(Boolean).join(", "));
+  }
+
+  return { CATS, POR_ID, GRUPOS, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
+})();
