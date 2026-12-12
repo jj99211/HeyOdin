@@ -10,7 +10,7 @@
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const PASO_M = 25;               // track remuestreado
-const FRANJAS = [500, 1000, 2000, 5000], FRANJA_DEF = 1000;   // m a cada lado del track
+const FRANJAS = [500, 1000, 2000, 5000], FRANJA_DEF = 2000;   // m a cada lado del track
 const CERCA_M = 1000;            // «cerca de ti» en una ruta
 const DELANTE_KM = 60;           // «por delante» en la ruta
 const VEL_DEF = 18;              // km/h para las horas de paso de un GPX
@@ -584,8 +584,8 @@ window.addEventListener("popstate", e => {
 });
 
 // ---------- «Buscar aquí»: servicios en RADIO_LUGAR m y mapa IGN Base con más detalle cuanto más cerca del punto.
-const RADIO_LUGAR = 3000, MAX_AREAS = 8, CADUCA_DIAS = 30;
-const Z_LUGAR = { 11: 3000, 12: 3000, 13: 3000, 14: 3000, 15: 1500, 16: 1500, 17: 600 };   // radio (m) de cada nivel
+const RADIO_LUGAR = 5000, MAX_AREAS = 8, CADUCA_DIAS = 30;
+const Z_LUGAR = { 11: 5000, 12: 5000, 13: 5000, 14: 5000, 15: 1500, 16: 1500, 17: 600 };   // radio (m) de cada nivel
 const CACHE_TESELAS = "odingeo-teselas", CLAVE_LUGAR = new URL("lugar.json", location.href).href;
 let LG = null, ocupado = false;
 
@@ -758,6 +758,17 @@ function pintarLugarGuardado(m) {
   }
 }
 $("buscar-aqui").onclick = async () => { if (await abrirLugar()) $("estoy-aqui").click(); };
+// ---------- servidor propio de Overpass (opcional)
+$("servidor-url").value = OGServ.propio();
+$("servidor-guardar").onclick = async () => {
+  const u = $("servidor-url").value.trim(), est = $("servidor-estado");
+  if (u && !/^https:\/\//.test(u)) { est.textContent = "Tiene que empezar por https:// (el navegador no deja consultar http:// desde OdinGeo)."; return; }
+  OGServ.ponerPropio(u);
+  if (!u) { est.textContent = "Sin servidor propio: se usan los públicos."; return; }
+  est.textContent = "Probando…";
+  const r = await OGServ.probarPropio(u, 8000);
+  est.textContent = r.ok ? `Guardado. Responde: ${r.txt}` : `Guardado, pero ahora ${r.txt}. Se usarán los públicos mientras no responda.`;
+};
 $("abrir-creditos").onclick = () => $("dlg-creditos").showModal();
 $("creditos-cerrar").onclick = () => $("dlg-creditos").close();
 

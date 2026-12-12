@@ -32,7 +32,7 @@
       <div class="aqui-texto"><b>¿Qué hay cerca?</b><span>Los servicios que elijas a tu alrededor, al momento</span></div>
     </div>
     <button type="button" class="boton principal grande" id="buscar-aqui"><span aria-hidden="true">🔎</span> Buscar aquí</button>
-    <p class="suave">Sin ruta. Descarga los servicios de OpenStreetMap y un mapa del IGN de unos 3 km a tu alrededor, con más detalle cerca del punto (hace falta cobertura; después funciona sin ella).</p>
+    <p class="suave">Sin ruta. Descarga los servicios de OpenStreetMap y un mapa del IGN de unos 5 km a tu alrededor, con más detalle cerca del punto (hace falta cobertura; después funciona sin ella).</p>
     <div id="lugar-guardado"></div>
   </section>
 
@@ -57,10 +57,17 @@
       <li><b>Con cobertura</b> (en casa, antes de salir): pulsa <b>Añadir una ruta</b> y elige un GPX o el archivo <code>.venb.json</code> que crea VenB con «Llevar al móvil». Las rutas que ya tengas en VenB móvil salen en «En VenB móvil»: pulsa <b>Añadir</b>. Elige la distancia al track y, si quieres, la hora de salida, y pulsa <b>Descargar servicios</b>.</li>
       <li><b>En la ruta, sin cobertura</b>: pulsa <b>📍 Estoy aquí</b> o toca un sitio del mapa. Verás el siguiente servicio de cada tipo por delante (km, distancia al track y hora prevista de paso), lo que tienes cerca y la lista de los próximos kilómetros. Si te sales de la franja descargada, puedes pasar a <b>Buscar aquí</b> en ese punto.</li>
       <li><b>Toca un servicio</b> (en el mapa o en una lista) para ver su ficha: horario y si está abierto ahora o cuando pases, dirección, distancia, teléfono, web y enlaces a Google Maps y OpenStreetMap.</li>
-      <li><b>Sin ruta: 🔎 Buscar aquí.</b> Con cobertura, busca tu posición y descarga los servicios de unos 3 km a la redonda y un mapa del IGN (con más detalle cerca). Toca otro sitio: fuera de los círculos se descarga su zona. <b>⌖</b> vuelve a tu posición. Se guardan las últimas 8 zonas durante 30 días; las más antiguas se borran solas, nunca la de tu posición.</li>
+      <li><b>Sin ruta: 🔎 Buscar aquí.</b> Con cobertura, busca tu posición y descarga los servicios de unos 5 km a la redonda y un mapa del IGN (con más detalle cerca). Toca otro sitio: fuera de los círculos se descarga su zona. <b>⌖</b> vuelve a tu posición. Se guardan las últimas 8 zonas durante 30 días; las más antiguas se borran solas, nunca la de tu posición.</li>
       <li><b>El mapa</b> se mueve y amplía con los dedos. En las rutas es el que VenB móvil guardó; si la ruta no está en VenB móvil, se descarga un mapa básico del IGN en una franja a lo largo del track.</li>
     </ol>
     <p>Tu posición se calcula en el móvil y no se envía a ningún sitio. Para descargar los servicios se envía a OpenStreetMap el track o el punto, sin nada más.</p>
+  </details>
+  <details class="ayuda" id="servidor-caja">
+    <summary>Servidor de OpenStreetMap</summary>
+    <p>OdinGeo consulta servidores públicos de Overpass. Si tienes uno propio (por ejemplo, en el ordenador de casa), escribe su dirección y se usará el primero cuando responda; fuera de casa se usan los públicos. Tiene que ser <b>https://</b>.</p>
+    <label>Dirección <input type="url" id="servidor-url" placeholder="https://192.168.1.10/api/interpreter" inputmode="url" autocomplete="off"></label>
+    <p class="botones-cat"><button type="button" class="boton" id="servidor-guardar">Guardar y probar</button></p>
+    <p id="servidor-estado" class="suave" aria-live="polite"></p>
   </details>
   <p class="legal">Servicios de OpenStreetMap: pueden faltar o estar desactualizados, y los horarios son orientativos. Si dependes de un servicio (agua, comida, alojamiento), confírmalo antes de salir.</p>
 </main>

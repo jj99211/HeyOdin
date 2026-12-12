@@ -4,11 +4,39 @@
 "use strict";
 const OGServ = (() => {
   // Servidores públicos de Overpass: se prueban por orden si uno no responde.
-  // (12/12/2026: overpass-api.de tenía vetada la IP de casa y private.coffee fallaba; kumi.systems respondía, con CORS)
+  // (12/12/2026: overpass-api.de veta las IP de Digi, la de casa y la de los datos móviles; kumi.systems y mail.ru fallaban a ratos)
   const OVERPASS = ["https://overpass-api.de/api/interpreter",
                     "https://overpass.kumi.systems/api/interpreter",
                     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
                     "https://overpass.private.coffee/api/interpreter"];
+  // Servidor propio (opcional, p. ej. en el PC de casa por HTTPS): se prueba el primero si responde enseguida.
+  // Un servidor que responde «banned» se salta durante VETO_DIAS.
+  const PROPIO = "odingeo-overpass-propio", VETOS = "odingeo-overpass-vetos", VETO_DIAS = 7;
+  const leerLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const propio = () => leerLS(PROPIO, "") || "";
+  function ponerPropio(url) { url = String(url || "").trim(); if (url) localStorage.setItem(PROPIO, JSON.stringify(url)); else localStorage.removeItem(PROPIO); }
+  function vetar(url) { const v = leerLS(VETOS, {}); v[url] = Date.now(); localStorage.setItem(VETOS, JSON.stringify(v)); }
+  function publicos() {
+    const v = leerLS(VETOS, {}), lim = Date.now() - VETO_DIAS * 864e5;
+    const libres = OVERPASS.filter(u => !(v[u] > lim));
+    return libres.length ? libres : OVERPASS;          // si todos están vetados, se vuelven a probar
+  }
+  const estadoURL = u => u.replace(/\/interpreter\/?$/, "/status");
+  // ¿Responde el servidor propio? (fuera de casa no se alcanza: se descarta en pocos segundos)
+  async function probarPropio(url = propio(), ms = 4000) {
+    if (!url) return { ok: false, txt: "No hay servidor propio." };
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try {
+      const r = await fetch(estadoURL(url), { signal: c.signal, cache: "no-store" });
+      const txt = (await r.text()).split("\n").slice(0, 2).join(" ").slice(0, 120);
+      return { ok: r.ok, txt: r.ok ? txt : `responde con un error (${r.status})` };
+    } catch (e) { return { ok: false, txt: c.signal.aborted ? "no responde (¿fuera de casa?)" : "no se puede conectar (" + e.message + ")" }; }
+    finally { clearTimeout(t); }
+  }
+  async function servidores() {
+    const u = propio();
+    return u && (await probarPropio(u)).ok ? [u, ...publicos()] : publicos();
+  }
 
   // Categorías, en el orden en que se muestran. La primera que encaja se queda con el elemento.
   // g: grupo del menú; def: marcada por defecto.
@@ -63,7 +91,7 @@ const OGServ = (() => {
   async function overpass(q) {
     let ultimo = null;
     // kumi.systems reparte entre varias máquinas y algunas fallan al momento: se reintenta mientras el fallo sea rápido
-    for (const url of OVERPASS) for (let intento = 0; intento < 8; intento++) {
+    for (const url of await servidores()) for (let intento = 0; intento < 8; intento++) {
       const t0 = Date.now(), rapido = () => Date.now() - t0 < 5000;
       try {
         const r = await conTiempo(fetch(url, { method: "POST", body: new URLSearchParams({ data: q }) }), 150000);
@@ -73,6 +101,7 @@ const OGServ = (() => {
         try { j = JSON.parse(await r.text()); } catch (e) { ultimo = new Error("OpenStreetMap ha respondido con un error"); if (!rapido()) break; continue; }
         if (j.error || !Array.isArray(j.elements) || /runtime error/i.test(j.remark || "")) {
           ultimo = new Error("OpenStreetMap: " + String(j.error || j.remark || "respuesta no válida").slice(0, 120));
+          if (/banned/i.test(j.error || "")) vetar(url);
           if (j.error || !rapido()) break;       // veto o consulta demasiado larga: al siguiente servidor
           continue;
         }
@@ -194,5 +223,5 @@ const OGServ = (() => {
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.n, s.x.pob || pueblo].filter(Boolean).join(", "));
   }
 
-  return { CATS, POR_ID, GRUPOS, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
+  return { CATS, POR_ID, GRUPOS, propio, ponerPropio, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
 })();

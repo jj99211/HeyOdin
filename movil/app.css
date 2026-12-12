@@ -145,3 +145,5 @@ dialog select { display: block; width: 100%; font: inherit; padding: 8px; border
 #dlg-creditos { max-height: 88vh; font-size: 15px; }
 #dlg-creditos h3 { font-size: 16px; margin: 12px 0 4px; }
 #dlg-creditos ul { padding-left: 20px; margin: 0; }
+#servidor-caja label { display: block; margin: 8px 0; font-weight: 600; }
+#servidor-caja input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; font: inherit; border: 1px solid #9aa7ad; border-radius: 6px; }
