@@ -52,17 +52,19 @@
         + `<li>Elige <b>Abrir en ${IOS ? "Safari" : "Chrome"}</b> (o «Abrir en el navegador»).</li>`
         + `<li>Allí, pulsa otra vez <b>Instalar</b>.</li></ol>` + otra(IOS ? "Safari" : "Chrome");
     if (IOS) {
+      // sin esto, el iPhone pone una letra en lugar del icono (pasó con VenB móvil añadida desde otra página)
+      const aviso_ios = `<p class="suave">Hazlo <b>desde esta pantalla</b> de ${NOMBRE}, no desde el blog ni desde otra página: si no, en lugar del icono sale una letra y no se abre la aplicación. Si ya tienes un icono con una letra, bórralo y añádelo otra vez desde aquí.</p>`;
       const ver = +((ua.match(/OS (\d+)_/) || [])[1] || 0), nuevo = ver >= 26 || ver === 0, ipad = !/iPhone|iPod/.test(ua);
       if (/CriOS|FxiOS|EdgiOS/.test(ua))
         return `<ol><li>Pulsa <b>Compartir</b> <span class="tecla">⬆︎</span> (junto a la dirección${/FxiOS/.test(ua) ? "; en Firefox, en el menú ☰" : ""}).</li>`
           + `<li>Elige <b>Añadir a pantalla de inicio</b> (si no está, pulsa <b>Más</b> o <b>Editar acciones</b>).</li>`
-          + `<li>Pulsa <b>Añadir</b>. ${fin}</li></ol>` + otra("Safari");
+          + `<li>Pulsa <b>Añadir</b>. ${fin}</li></ol>` + aviso_ios + otra("Safari");
       return `<ol>`
         + (nuevo ? `<li>En Safari, pulsa <span class="tecla">···</span> (abajo, junto a la dirección) y después <b>Compartir</b> <span class="tecla">⬆︎</span>.</li>`
                  : `<li>En Safari, pulsa <b>Compartir</b> <span class="tecla">⬆︎</span> (el cuadrado con una flecha, ${ipad ? "arriba a la derecha" : "abajo en el centro"}).</li>`)
         + `<li>Desliza hacia abajo y elige <b>Añadir a pantalla de inicio</b>${nuevo ? " (si no lo ves, pulsa <b>Ver más</b>)" : ""}.</li>`
         + (nuevo ? `<li>Deja activado <b>Abrir como app web</b>.</li>` : "")
-        + `<li>Pulsa <b>Añadir</b>. ${fin}</li></ol>`;
+        + `<li>Pulsa <b>Añadir</b>. ${fin}</li></ol>` + aviso_ios;
     }
     if (ANDROID) {
       if (/SamsungBrowser/.test(ua))

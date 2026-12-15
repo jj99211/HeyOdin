@@ -3,6 +3,7 @@
 ## 1.02 (15/12/2026)
 
 - Botón **📲 Instalar** en la portada, siempre visible mientras HeyOdin no esté instalada. Si el navegador permite instalarla (Chrome), lo hace al pulsarlo; si no (iPhone, Firefox, Samsung, Vivaldi y otros, o si se ha abierto dentro de WhatsApp, Gmail…), explica los pasos para ese navegador. Es `instalar.js`, el mismo que usa DragonFly móvil.
+- iPhone y iPad: icono propio de 180 px para la pantalla de inicio (antes podía salir solo una letra) y se abre a pantalla completa, sin la barra de Safari. En el iPhone, el botón «Instalar» explica cómo añadirla, porque Safari no deja instalarla con un botón.
 - Contador anónimo de instalaciones y aperturas, como el de VenB móvil (`contador/contador.php`): la página de descargas del blog muestra las cifras del mes, del año y el total. No se envía nada del móvil ni de quien la usa.
 
 ## 1.01 (15/12/2026)
