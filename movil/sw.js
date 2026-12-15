@@ -4,7 +4,7 @@
 // app.js y nunca se modifican ni se borran.
 // HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
 const VERSION = "heyodin-app-__VERSION__";
-const APP = ["./", "index.html", "app.js", "servicios.js", "app.css", "leaflet.js", "leaflet.css", "manifest.json", "icono-192.png", "icono-512.png", "heyodin.png", "venb.png", "espana.json"];
+const APP = ["./", "index.html", "app.js", "servicios.js", "instalar.js", "app.css", "leaflet.js", "leaflet.css", "manifest.json", "icono-192.png", "icono-512.png", "heyodin.png", "venb.png", "espana.json"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });

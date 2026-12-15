@@ -18,6 +18,11 @@ comprobar)
     mal=0
     for f in "$TMP"/heyodin/* "$TMP"/heyodin/.htaccess; do
         n="$(basename "$f")"
+        if [ "$n" = contador ]; then      # 1.02: el PHP se ejecuta en el servidor; se comprueba que responde
+            if curl -fsS "$URL/contador/contador.php?ver=1" | python3 -c "import sys,json;d=json.load(sys.stdin);assert 'apertura' in d" 2>/dev/null
+            then echo "responde contador/contador.php"; else echo "DISTINTO contador/contador.php (no responde)"; mal=1; fi
+            continue
+        fi
         case "$n" in *.txt) echo "(sin comprobar: $n; el servidor no sirve .txt)"; continue;; .htaccess) curl -fsSI "$URL/" >/dev/null && echo "responde $URL/"; continue;; esac
         r="$(curl -fsS "$URL/$n" | md5sum | cut -c1-32 || true)"
         l="$(md5sum < "$f" | cut -c1-32)"

@@ -1,5 +1,10 @@
 # Cambios de HeyOdin
 
+## 1.02 (15/12/2026)
+
+- Botón **📲 Instalar** en la portada, siempre visible mientras HeyOdin no esté instalada. Si el navegador permite instalarla (Chrome), lo hace al pulsarlo; si no (iPhone, Firefox, Samsung, Vivaldi y otros, o si se ha abierto dentro de WhatsApp, Gmail…), explica los pasos para ese navegador. Es `instalar.js`, el mismo que usa DragonFly móvil.
+- Contador anónimo de instalaciones y aperturas, como el de VenB móvil (`contador/contador.php`): la página de descargas del blog muestra las cifras del mes, del año y el total. No se envía nada del móvil ni de quien la usa.
+
 ## 1.01 (15/12/2026)
 
 - Descarga de servicios: el progreso dice qué servidor está respondiendo y cuántos segundos lleva («maps.mail.ru · tramo 2 de 7 · 35 s»), para que no parezca colgada.

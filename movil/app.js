@@ -788,6 +788,14 @@ $("nueva-franja").innerHTML = FRANJAS.map(f => `<option value="${f}">${distTxt(f
 pintarCategorias($("categorias"));
 cambioSeleccion();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// contador anónimo (1.02, como VenB móvil): una «instalación» la primera vez que se abre en este navegador y una apertura cada vez;
+// no se envía nada del móvil ni de quien la usa, y no se espera respuesta
+(function () {
+  if (!navigator.onLine || location.protocol !== "https:") return;
+  const enviar = e => { try { fetch("contador/contador.php?e=" + e, { method: "POST", cache: "no-store", keepalive: true, credentials: "omit" }).catch(() => {}); } catch (x) {} };
+  try { if (!localStorage.getItem("heyodin-instalada")) { localStorage.setItem("heyodin-instalada", "1"); enviar("instalacion"); } } catch (x) {}
+  enviar("apertura");
+})();
 pintarLista().then(() => {
   const id = decodeURIComponent(location.hash.slice(1));
   if (id && meta().rutas[id]) { history.replaceState(null, "", location.pathname); abrirRuta(id); }
