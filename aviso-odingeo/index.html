@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- Aviso que sustituye a OdinGeo 1.00 en /uploads/odingeo/ (15/12/2026): la app ahora se llama HeyOdin y está en /uploads/heyodin/.
+     HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123f3a">
+<title>OdinGeo ahora es HeyOdin</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f6f7f7; color: #222; }
+  header { background: #123f3a; color: #fff; padding: 28px 22px 46px; border-radius: 0 0 50% 50% / 0 0 26px 26px; }
+  header h1 { margin: 0; font-size: 1.7rem; }
+  main { max-width: 520px; margin: -26px auto 0; padding: 0 16px 30px; }
+  .tarjeta { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 2px 10px rgba(0,0,0,.08); text-align: center; }
+  .tarjeta img { width: 120px; height: 120px; }
+  .boton { display: block; margin: 18px 0 8px; padding: 15px; border-radius: 12px; background: #123f3a; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.15rem; }
+  ol { text-align: left; line-height: 1.5; padding-left: 1.3em; }
+  small { color: #666; }
+</style>
+</head>
+<body>
+<header><h1>OdinGeo ahora es HeyOdin</h1></header>
+<main>
+  <div class="tarjeta">
+    <img src="heyodin.png" alt="HeyOdin">
+    <p>La aplicación ha cambiado de nombre y de dirección. Esta copia ya no se actualiza.</p>
+    <a class="boton" href="https://www.vivirenbici.es/uploads/heyodin/">Abrir HeyOdin</a>
+    <ol>
+      <li>Abre HeyOdin con el botón e instálala desde el menú del navegador («Añadir a pantalla de inicio» o «Instalar aplicación»).</li>
+      <li>Desinstala OdinGeo: mantén pulsado su icono y elige «Desinstalar».</li>
+      <li>Vuelve a añadir tus rutas en HeyOdin. Las de VenB móvil siguen apareciendo; los servicios descargados con OdinGeo no se conservan.</li>
+    </ol>
+    <small>HeyOdin, hermana de VenB · CC BY-NC-SA 4.0</small>
+  </div>
+</main>
+<script>
+// Limpieza: lo que guardaba OdinGeo ya no lo usa nadie (HeyOdin guarda con el prefijo «heyodin-»; lo de VenB no se toca)
+try { Object.keys(localStorage).filter(k => k.startsWith("odingeo-")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

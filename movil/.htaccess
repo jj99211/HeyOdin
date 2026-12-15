@@ -1,4 +1,4 @@
-# OdinGeo: el navegador debe preguntar siempre si hay versión nueva de la aplicación (si no, mezcla ficheros
+# HeyOdin: el navegador debe preguntar siempre si hay versión nueva de la aplicación (si no, mezcla ficheros
 # nuevos y viejos tras una actualización).
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|js|css|json)$">

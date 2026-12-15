@@ -1,8 +1,18 @@
-# Cambios de OdinGeo
+# Cambios de HeyOdin
+
+## 1.01 (15/12/2026)
+
+- Descarga de servicios: el progreso dice qué servidor está respondiendo y cuántos segundos lleva («maps.mail.ru · tramo 2 de 7 · 35 s»), para que no parezca colgada.
+- Se prueba primero el último servidor que respondió bien.
+- Más respeto por los servidores públicos de OpenStreetMap, como piden sus administradores: si uno responde que está saturado (429), no se le vuelve a preguntar en 30 s (si lo están todos, se espera y se intenta una vez más); los fallos rápidos se reintentan como mucho 3 veces, a los 3 y a los 8 s, en lugar de 8 veces seguidas.
+- La pantalla se mantiene encendida mientras se descargan los servicios y el mapa (si se apaga, Android puede cortar la descarga).
+- Nuevo nombre: **HeyOdin** (antes OdinGeo). Cambian la dirección en el blog (`/uploads/heyodin/`), el logo `heyodin.png` y el prefijo de lo que guarda en el móvil (`heyodin-…`): las rutas y zonas guardadas con OdinGeo 1.00 no se conservan.
+- Logo nuevo: una lupa con Odín Caminante sobre un mapa de papel plegado, con curvas de nivel y el track de VenB. El icono de instalación llena todo el cuadrado, para que Android no lo recorte.
+- Menú de categorías: el grupo «Vehículos» pasa a llamarse «Vehículos a motor» (la bici está en su propio grupo).
 
 ## 1.00 (12/12/2026)
 
-- Primera versión publicada, en el blog (`https://www.vivirenbici.es/uploads/odingeo/`) y en GitHub.
+- Primera versión publicada, con el nombre OdinGeo, en el blog (`https://www.vivirenbici.es/uploads/odingeo/`) y en GitHub.
 - Distancias por defecto: servicios a 2 km del track (antes 1 km) y «Buscar aquí» en 5 km (antes 3 km), con el mapa detallado ampliado a esos 5 km.
 - Servidor propio de Overpass (portada, «Servidor de OpenStreetMap»): si responde en unos segundos se usa el primero; si no, los públicos.
 - Un servidor público que veta las consultas («banned») se salta durante 7 días.

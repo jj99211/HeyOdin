@@ -1,8 +1,8 @@
-# Licencia de OdinGeo
+# Licencia de HeyOdin
 
-OdinGeo © José A. Jiménez (https://www.vivirenbici.es)
+HeyOdin © José A. Jiménez (https://www.vivirenbici.es)
 
-El código y el logo de OdinGeo (`logos/logo-venb-odin.svg` y sus PNG en `movil/`), creado por el autor a partir del icono de VenB móvil, se distribuyen bajo la licencia
+El código y el logo de HeyOdin (`logos/logo-venb-odin.svg` y sus PNG en `movil/`), creado por el autor a partir del icono de VenB móvil, se distribuyen bajo la licencia
 **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**.
 
 - Resumen: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es

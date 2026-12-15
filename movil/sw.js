@@ -1,15 +1,15 @@
-// OdinGeo: la aplicación funciona sin conexión. Se actualiza ENTERA y de una vez: cuando cambia este fichero
+// HeyOdin: la aplicación funciona sin conexión. Se actualiza ENTERA y de una vez: cuando cambia este fichero
 // (VERSION cambia con cada versión), el navegador instala la copia nueva completa y se usa desde la vez siguiente.
-// Solo toca sus propias cachés («odingeo-app-…»; «odingeo-rutas», «odingeo-teselas» y «odingeo-mapa-ruta-…» las lleva app.js): las de VenB móvil (mismo dominio) se leen desde
+// Solo toca sus propias cachés («heyodin-app-…»; «heyodin-rutas», «heyodin-teselas» y «heyodin-mapa-ruta-…» las lleva app.js): las de VenB móvil (mismo dominio) se leen desde
 // app.js y nunca se modifican ni se borran.
-// OdinGeo © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
-const VERSION = "odingeo-app-__VERSION__";
-const APP = ["./", "index.html", "app.js", "servicios.js", "app.css", "leaflet.js", "leaflet.css", "manifest.json", "icono-192.png", "icono-512.png", "odingeo.png", "venb.png", "espana.json"];
+// HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
+const VERSION = "heyodin-app-__VERSION__";
+const APP = ["./", "index.html", "app.js", "servicios.js", "app.css", "leaflet.js", "leaflet.css", "manifest.json", "icono-192.png", "icono-512.png", "heyodin.png", "venb.png", "espana.json"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("odingeo-app-") && k !== VERSION).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("heyodin-app-") && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {

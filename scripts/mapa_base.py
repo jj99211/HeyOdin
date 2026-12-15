@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera movil/espana.json: el mapa base de OdinGeo, que va dentro de la app y se dibuja siempre debajo del
+"""Genera movil/espana.json: el mapa base de HeyOdin, que va dentro de la app y se dibuja siempre debajo del
 fondo, para tener una referencia sin imágenes descargadas: tierra (España y vecinos), límites de provincia, ríos,
 autovías y poblaciones.
 
@@ -7,7 +7,7 @@ Fuentes: Natural Earth 10m (dominio público) y GeoNames (CC BY 4.0) para las po
 Uso: mapa_base.py <carpeta con los .geojson de Natural Earth>   (con el venv de VenB)
   ne_10m_admin_0_countries, ne_10m_admin_1_states_provinces, ne_10m_roads, ne_10m_rivers_lake_centerlines,
   ne_10m_rivers_europe (de https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) y ES.txt de GeoNames
-OdinGeo © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0."""
+HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0."""
 import json
 import sys
 from pathlib import Path

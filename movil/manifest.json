@@ -1,6 +1,6 @@
 {
-  "name": "OdinGeo",
-  "short_name": "OdinGeo",
+  "name": "HeyOdin",
+  "short_name": "HeyOdin",
   "description": "Servicios para el viajero cerca de ti o a lo largo de tu ruta, también sin cobertura.",
   "lang": "es",
   "start_url": "./",

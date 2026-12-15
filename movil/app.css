@@ -1,4 +1,4 @@
-/* OdinGeo (estilo de DragonFly móvil). OdinGeo © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0. */
+/* HeyOdin (estilo de DragonFly móvil). HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
@@ -103,7 +103,7 @@ dialog input { display: block; width: 100%; font: inherit; padding: 8px; border:
 dialog progress { width: 100%; }
 dialog .botones { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* OdinGeo */
+/* HeyOdin */
 .seccion-cat { margin: 14px 0 0; }
 .seccion-cat summary { cursor: pointer; list-style: none; }
 .seccion-cat summary::-webkit-details-marker { display: none; }

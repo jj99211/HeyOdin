@@ -1,6 +1,6 @@
-// OdinGeo: servicios para el viajero a partir de OpenStreetMap. Categorías, consulta a Overpass, horarios y ficha.
+// HeyOdin: servicios para el viajero a partir de OpenStreetMap. Categorías, consulta a Overpass, horarios y ficha.
 // Sin interfaz: lo usa app.js. Los datos de OpenStreetMap son © colaboradores de OpenStreetMap (ODbL).
-// OdinGeo © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
+// HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
 "use strict";
 const OGServ = (() => {
   // Servidores públicos de Overpass: se prueban por orden si uno no responde.
@@ -11,7 +11,7 @@ const OGServ = (() => {
                     "https://overpass.private.coffee/api/interpreter"];
   // Servidor propio (opcional, p. ej. en el PC de casa por HTTPS): se prueba el primero si responde enseguida.
   // Un servidor que responde «banned» se salta durante VETO_DIAS.
-  const PROPIO = "odingeo-overpass-propio", VETOS = "odingeo-overpass-vetos", VETO_DIAS = 7;
+  const PROPIO = "heyodin-overpass-propio", VETOS = "heyodin-overpass-vetos", VETO_DIAS = 7;
   const leerLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   const propio = () => leerLS(PROPIO, "") || "";
   function ponerPropio(url) { url = String(url || "").trim(); if (url) localStorage.setItem(PROPIO, JSON.stringify(url)); else localStorage.removeItem(PROPIO); }
@@ -54,8 +54,8 @@ const OGServ = (() => {
     { id: "bici", g: "Bici", n: "Tiendas y talleres de bici", e: "🚲", def: 1, t: t => t.shop === "bicycle" },
     { id: "reparacion", g: "Bici", n: "Puntos de reparación de bici", e: "🔧", def: 1, t: t => t.amenity === "bicycle_repair_station" },
     { id: "recarga", g: "Bici", n: "Recarga de bici eléctrica", e: "🔌", def: 0, t: t => t.amenity === "charging_station" },
-    { id: "gasolinera", g: "Vehículos", n: "Gasolineras", e: "⛽", def: 0, t: t => t.amenity === "fuel" },
-    { id: "taller", g: "Vehículos", n: "Talleres de coche y moto", e: "🛠️", def: 0, t: t => /^(car_repair|motorcycle_repair|tyres)$/.test(t.shop) },
+    { id: "gasolinera", g: "Vehículos a motor", n: "Gasolineras", e: "⛽", def: 0, t: t => t.amenity === "fuel" },
+    { id: "taller", g: "Vehículos a motor", n: "Talleres de coche y moto", e: "🛠️", def: 0, t: t => /^(car_repair|motorcycle_repair|tyres)$/.test(t.shop) },
     { id: "tren", g: "Transporte", n: "Estaciones de tren", e: "🚆", def: 1, t: t => /^(station|halt)$/.test(t.railway) && !/^(subway|light_rail|funicular|monorail)$/.test(t.station) },
     { id: "bus", g: "Transporte", n: "Estaciones de autobús", e: "🚌", def: 1, t: t => t.amenity === "bus_station" },
     { id: "farmacia", g: "Salud", n: "Farmacias", e: "💊", def: 1, t: t => t.amenity === "pharmacy" },
@@ -88,27 +88,65 @@ const OGServ = (() => {
   function consulta(zona) {
     return `[out:json][timeout:120];(${FILTROS.map(f => `nwr${f}(${zona});`).join("")});out center tags qt;`;
   }
-  async function overpass(q) {
-    let ultimo = null;
-    // kumi.systems reparte entre varias máquinas y algunas fallan al momento: se reintenta mientras el fallo sea rápido
-    for (const url of await servidores()) for (let intento = 0; intento < 8; intento++) {
-      const t0 = Date.now(), rapido = () => Date.now() - t0 < 5000;
+  // Normas de convivencia con los servidores públicos (15/12/2026; lo piden sus administradores, y saltárselas trae vetos):
+  // tras un 429 no se vuelve a consultar ese servidor en PAUSA_429 ms; los fallos rápidos se reintentan pocas veces
+  // (REINTENTOS) y con espera creciente (ESPERAS). Se prueba primero el último servidor que respondió bien.
+  const ULTIMO = "heyodin-overpass-ultimo", PAUSAS = "heyodin-overpass-pausas", PAUSA_429 = 30000;
+  const REINTENTOS = 3, ESPERAS = [3000, 8000];
+  const dormir = ms => new Promise(r => setTimeout(r, ms));
+  const nombreServidor = u => { try { return new URL(u).hostname.replace(/^overpass\./, ""); } catch (e) { return u; } };
+  function pausar(url) { const p = leerLS(PAUSAS, {}); p[url] = Date.now() + PAUSA_429; localStorage.setItem(PAUSAS, JSON.stringify(p)); }
+  const pausadoHasta = url => leerLS(PAUSAS, {})[url] || 0;
+  async function ordenados() {           // el propio (si responde) primero; después, el último que respondió bien
+    const l = await servidores(), u = leerLS(ULTIMO, ""), cab = l[0] === propio() ? [l[0]] : [];
+    const resto = l.slice(cab.length);
+    return resto.includes(u) ? [...cab, u, ...resto.filter(x => x !== u)] : l;
+  }
+  // Prueba un servidor: devuelve los datos, o null si hay que pasar al siguiente (el error queda en est.error)
+  async function probar(url, q, est) {
+    for (let intento = 0; intento < REINTENTOS; intento++) {
+      if (intento) { await dormir(ESPERAS[intento - 1]); est.t0 = Date.now(); }
+      const ti = Date.now(), rapido = () => Date.now() - ti < 5000;
       try {
         const r = await conTiempo(fetch(url, { method: "POST", body: new URLSearchParams({ data: q }) }), 150000);
-        if (!r.ok) { ultimo = new Error(`OpenStreetMap ha respondido con un error (${r.status})`); if (r.status === 429 || !rapido()) break; continue; }
+        if (r.status === 429) { pausar(url); est.error = new Error(`${est.srv} está saturado (429)`); return null; }
+        if (!r.ok) { est.error = new Error(`OpenStreetMap ha respondido con un error (${r.status})`); if (!rapido()) return null; continue; }
         // algunos servidores responden 200 con un error (veto, base de datos caída, tiempo agotado): se prueba el siguiente
         let j;
-        try { j = JSON.parse(await r.text()); } catch (e) { ultimo = new Error("OpenStreetMap ha respondido con un error"); if (!rapido()) break; continue; }
+        try { j = JSON.parse(await r.text()); } catch (e) { est.error = new Error("OpenStreetMap ha respondido con un error"); if (!rapido()) return null; continue; }
         if (j.error || !Array.isArray(j.elements) || /runtime error/i.test(j.remark || "")) {
-          ultimo = new Error("OpenStreetMap: " + String(j.error || j.remark || "respuesta no válida").slice(0, 120));
+          est.error = new Error("OpenStreetMap: " + String(j.error || j.remark || "respuesta no válida").slice(0, 120));
           if (/banned/i.test(j.error || "")) vetar(url);
-          if (j.error || !rapido()) break;       // veto o consulta demasiado larga: al siguiente servidor
+          if (j.error || !rapido()) return null;    // veto o consulta demasiado larga: al siguiente servidor
           continue;
         }
         return j;
-      } catch (e) { ultimo = e; if (!rapido()) break; }
+      } catch (e) { est.error = e; if (!rapido()) return null; }
     }
-    throw ultimo || new Error("OpenStreetMap no responde");
+    return null;
+  }
+  // aviso(servidor, segundos): se llama cada segundo mientras se espera, para que la descarga no parezca colgada
+  async function overpass(q, aviso = () => {}) {
+    const est = { srv: "", t0: Date.now(), error: null };
+    const reloj = setInterval(() => aviso(est.srv, Math.round((Date.now() - est.t0) / 1000)), 1000);
+    try {
+      let pendientes = await ordenados();
+      for (let ronda = 0; ronda < 2 && pendientes.length; ronda++) {
+        if (ronda) {                // segunda ronda: solo los que estaban en pausa por un 429, cuando acabe la pausa
+          est.srv = "esperando a los servidores"; est.t0 = Date.now();
+          await dormir(Math.max(0, Math.min(...pendientes.map(pausadoHasta)) - Date.now()) + 500);
+        }
+        for (const url of pendientes) {
+          if (pausadoHasta(url) > Date.now()) continue;
+          est.srv = nombreServidor(url); est.t0 = Date.now(); aviso(est.srv, 0);
+          const j = await probar(url, q, est);
+          if (j) { localStorage.setItem(ULTIMO, JSON.stringify(url)); return j; }
+        }
+        pendientes = pendientes.filter(u => pausadoHasta(u) > Date.now());   // los que están en pausa por un 429
+      }
+      if (pendientes.length) throw new Error("los servidores de OpenStreetMap están saturados; inténtalo dentro de un rato");
+    } finally { clearInterval(reloj); }
+    throw est.error || new Error("OpenStreetMap no responde: los servidores están saturados; inténtalo dentro de un rato");
   }
 
   // Elemento de Overpass → servicio compacto. Solo se guardan las etiquetas que se enseñan.
@@ -143,16 +181,17 @@ const OGServ = (() => {
     for (let k = 0; k < p.length - 1; k += 149) trozos.push(p.slice(k, k + 150));
     const vistos = new Set(), sal = [];
     for (let i = 0; i < trozos.length; i++) {
-      progreso(`OpenStreetMap: tramo ${i + 1} de ${trozos.length}`, i / trozos.length);
+      const tramo = `tramo ${i + 1} de ${trozos.length}`;
+      progreso(`OpenStreetMap: ${tramo}`, i / trozos.length);
       const zona = `around:${franja},` + trozos[i].map(q => `${q[0].toFixed(5)},${q[1].toFixed(5)}`).join(",");
-      leer(await overpass(consulta(zona)), vistos, sal);
+      leer(await overpass(consulta(zona), (s, sg) => progreso(`${s} · ${tramo} · ${sg} s`, i / trozos.length)), vistos, sal);
     }
     return sal;
   }
   async function enCirculo(lat, lon, r, progreso) {
     progreso("OpenStreetMap: servicios de la zona", 0);
     const vistos = new Set(), sal = [];
-    leer(await overpass(consulta(`around:${r},${lat.toFixed(5)},${lon.toFixed(5)}`)), vistos, sal);
+    leer(await overpass(consulta(`around:${r},${lat.toFixed(5)},${lon.toFixed(5)}`), (s, sg) => progreso(`${s} · ${sg} s`, 0)), vistos, sal);
     return sal;
   }
 

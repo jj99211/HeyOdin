@@ -1,11 +1,11 @@
-// OdinGeo: servicios para el viajero (dormir, comer, agua, bici, transporte, salud…) a lo largo de una ruta o alrededor
+// HeyOdin: servicios para el viajero (dormir, comer, agua, bici, transporte, salud…) a lo largo de una ruta o alrededor
 // de un punto, también sin cobertura. Basada en DragonFly móvil (misma estructura, mapa y lectura de VenB móvil).
 // - Rutas: con cobertura descarga de OpenStreetMap los servicios a menos de la distancia elegida del track y los guarda.
 //   El mapa de fondo es el que VenB móvil guardó con la ruta (solo se lee); si no está, un mapa básico del IGN en una franja.
 // - «Buscar aquí» (sin ruta o fuera del track): servicios en RADIO_LUGAR m y un mapa del IGN con más detalle cerca del
 //   punto. Se guardan como «zonas»: como mucho MAX_AREAS y durante CADUCA_DIAS días; nunca se borra la de tu posición.
 // - La selección de categorías solo filtra lo que se ve: se descarga todo, para poder cambiarla sin cobertura.
-// OdinGeo © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
+// HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -14,9 +14,9 @@ const FRANJAS = [500, 1000, 2000, 5000], FRANJA_DEF = 2000;   // m a cada lado d
 const CERCA_M = 1000;            // «cerca de ti» en una ruta
 const DELANTE_KM = 60;           // «por delante» en la ruta
 const VEL_DEF = 18;              // km/h para las horas de paso de un GPX
-const CACHE_RUTAS = "odingeo-rutas", META = "odingeo-rutas", SEL = "odingeo-categorias";
+const CACHE_RUTAS = "heyodin-rutas", META = "heyodin-rutas", SEL = "heyodin-categorias";
 const SEGURA = "caches" in window;
-// imágenes del mapa que guarda VenB móvil (mismas direcciones que su app.js) y el IGN Base que descarga OdinGeo
+// imágenes del mapa que guarda VenB móvil (mismas direcciones que su app.js) y el IGN Base que descarga HeyOdin
 const TESELAS = [{ url: "https://tms-mapa-raster.ign.es/1.0.0/mapa-raster/{z}/{x}/{y}.jpeg", tms: true },
                  { url: "https://a.tile.opentopomap.org/{z}/{x}/{y}.png", tms: false }];
 const IGN_BASE = { url: "https://tms-ign-base.idee.es/1.0.0/IGNBaseTodo/{z}/{x}/{y}.jpeg", tms: true };
@@ -181,7 +181,7 @@ async function pintarLista() {
   const el = $("lista");
   if (!SEGURA) {
     $("aviso-lista").hidden = false;
-    $("aviso-lista").textContent = "Este navegador no deja guardar datos aquí: abre la aplicación desde https://www.vivirenbici.es/uploads/odingeo/";
+    $("aviso-lista").textContent = "Este navegador no deja guardar datos aquí: abre la aplicación desde https://www.vivirenbici.es/uploads/heyodin/";
   }
   pintarVenB(m);
   pintarLugarGuardado(m);
@@ -219,7 +219,7 @@ function pintarVenB(m) {
   if (!rs.length) return;
   const ya = new Set(Object.values(m.rutas).map(r => r.venb).filter(Boolean));
   $("lista-venb").innerHTML = rs.map((r, i) => `<div class="ruta venb"><h3>${esc(r.nombre)}</h3>
-    <div class="estado">${r.km ? kmTxt(r.km) + " km" : ""}${r.salida ? ` · salida ${fecha(r.salida.slice(0, 10))} ${r.salida.slice(11, 16)}` : ""}${ya.has(r.id) ? " · ya está en OdinGeo" : ""}</div>
+    <div class="estado">${r.km ? kmTxt(r.km) + " km" : ""}${r.salida ? ` · salida ${fecha(r.salida.slice(0, 10))} ${r.salida.slice(11, 16)}` : ""}${ya.has(r.id) ? " · ya está en HeyOdin" : ""}</div>
     <div class="botones"><button type="button" class="boton${ya.has(r.id) ? "" : " principal"}" data-venb="${i}">${ya.has(r.id) ? "Añadir otra vez" : "Añadir"}</button></div></div>`).join("");
   $("lista-venb").querySelectorAll("[data-venb]").forEach(b => b.onclick = () => desdeVenB(rs[+b.dataset.venb]));
 }
@@ -268,8 +268,13 @@ $("nueva-guardar").onclick = async () => {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   await pintarLista(); abrirRuta(id);
 };
+// Mantiene la pantalla encendida durante una descarga (si se apaga, Android puede cortarla). Devuelve con qué soltarla.
+async function pantallaEncendida() {
+  try { const w = await navigator.wakeLock.request("screen"); return () => w.release().catch(() => {}); } catch (e) { return () => {}; }
+}
 async function guardarRuta(id, R, estado, barra, boton) {
   boton.disabled = true; barra.hidden = false; barra.value = 0;
+  const soltar = await pantallaEncendida();
   try {
     const serv = await OGServ.enTrack(R.pts, R.franja, (txt, f) => { estado.textContent = txt + "…"; barra.value = f * 85; });
     let mapaTxt = "";
@@ -292,10 +297,10 @@ async function guardarRuta(id, R, estado, barra, boton) {
     estado.textContent = `No se han podido descargar los servicios (${e.message}). Comprueba la cobertura e inténtalo de nuevo.`;
     boton.disabled = false;
     return false;
-  }
+  } finally { soltar(); }
 }
 
-// ---------- fondo: imágenes guardadas en el móvil (VenB móvil o las de OdinGeo). Si falta el nivel pedido, se amplía
+// ---------- fondo: imágenes guardadas en el móvil (VenB móvil o las de HeyOdin). Si falta el nivel pedido, se amplía
 // uno guardado de menos detalle (hasta 4 niveles).
 async function buscarTesela(z, x, y) {
   for (let d = 0; d <= 4 && z - d >= 0; d++) {
@@ -586,7 +591,7 @@ window.addEventListener("popstate", e => {
 // ---------- «Buscar aquí»: servicios en RADIO_LUGAR m y mapa IGN Base con más detalle cuanto más cerca del punto.
 const RADIO_LUGAR = 5000, MAX_AREAS = 8, CADUCA_DIAS = 30;
 const Z_LUGAR = { 11: 5000, 12: 5000, 13: 5000, 14: 5000, 15: 1500, 16: 1500, 17: 600 };   // radio (m) de cada nivel
-const CACHE_TESELAS = "odingeo-teselas", CLAVE_LUGAR = new URL("lugar.json", location.href).href;
+const CACHE_TESELAS = "heyodin-teselas", CLAVE_LUGAR = new URL("lugar.json", location.href).href;
 let LG = null, ocupado = false;
 
 const cajaGrados = (lat, r) => [r / 110540, r / (111320 * Math.cos(lat * Math.PI / 180))];
@@ -614,7 +619,7 @@ async function bajarTeselas(urls, progreso, cache = CACHE_TESELAS) {
   await Promise.all([una(), una(), una(), una(), una(), una()]);
 }
 // mapa básico de una ruta que no está en VenB móvil: franja estrecha (z11–12 a 2 km, z13 a 1 km, z14 a 400 m)
-const CACHE_MAPA_RUTA = "odingeo-mapa-ruta-", FRANJA_MAPA = { 11: 2000, 12: 2000, 13: 1000, 14: 400 }, MAX_TESELAS_RUTA = 1500;
+const CACHE_MAPA_RUTA = "heyodin-mapa-ruta-", FRANJA_MAPA = { 11: 2000, 12: 2000, 13: 1000, 14: 400 }, MAX_TESELAS_RUTA = 1500;
 async function tieneMapaVenB(pts) {          // ¿VenB móvil guardó el mapa de esta ruta? (5 puntos del track, z13)
   if (!SEGURA) return true;
   let si = 0;
@@ -662,9 +667,13 @@ function progresoLugar(t, f) {
   $("resultado").hidden = false;
 }
 async function nuevaArea(lat, lon) {
-  const serv = await OGServ.enCirculo(lat, lon, RADIO_LUGAR, (t, f) => progresoLugar(t + "…", f * 0.4));
-  const teselas = teselasDe(lat, lon);
-  await bajarTeselas(teselas, f => progresoLugar(`Mapa del IGN: ${teselas.length} imágenes…`, 0.4 + f * 0.6));
+  const soltar = await pantallaEncendida();
+  let serv, teselas;
+  try {
+    serv = await OGServ.enCirculo(lat, lon, RADIO_LUGAR, (t, f) => progresoLugar(t + "…", f * 0.4));
+    teselas = teselasDe(lat, lon);
+    await bajarTeselas(teselas, f => progresoLugar(`Mapa del IGN: ${teselas.length} imágenes…`, 0.4 + f * 0.6));
+  } finally { soltar(); }
   const a = { id: Date.now().toString(36), lat, lon, r: RADIO_LUGAR, t: Date.now(), consultado: new Date().toISOString(), serv, teselas };
   LG.areas.push(a);
   await podar();
@@ -685,7 +694,7 @@ async function podar() {
   try { const c = await caches.open(CACHE_TESELAS); for (const q of await c.keys()) if (!usadas.has(q.url)) await c.delete(q); } catch (e) {}
 }
 async function abrirLugar(apilar = true) {
-  if (!SEGURA) { alert("Este navegador no deja guardar datos aquí: abre la aplicación desde https://www.vivirenbici.es/uploads/odingeo/"); return false; }
+  if (!SEGURA) { alert("Este navegador no deja guardar datos aquí: abre la aplicación desde https://www.vivirenbici.es/uploads/heyodin/"); return false; }
   LG = (await leerLugar()) || { areas: [], gps: null };
   MODO = "lugar"; Rt = null; rutaId = null; paso = null;
   await podar(); await guardarLugar();
@@ -762,7 +771,7 @@ $("buscar-aqui").onclick = async () => { if (await abrirLugar()) $("estoy-aqui")
 $("servidor-url").value = OGServ.propio();
 $("servidor-guardar").onclick = async () => {
   const u = $("servidor-url").value.trim(), est = $("servidor-estado");
-  if (u && !/^https:\/\//.test(u)) { est.textContent = "Tiene que empezar por https:// (el navegador no deja consultar http:// desde OdinGeo)."; return; }
+  if (u && !/^https:\/\//.test(u)) { est.textContent = "Tiene que empezar por https:// (el navegador no deja consultar http:// desde HeyOdin)."; return; }
   OGServ.ponerPropio(u);
   if (!u) { est.textContent = "Sin servidor propio: se usan los públicos."; return; }
   est.textContent = "Probando…";

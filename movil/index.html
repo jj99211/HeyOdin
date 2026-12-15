@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OdinGeo</title>
+<title>HeyOdin</title>
 <meta name="description" content="Servicios para el viajero cerca de ti o a lo largo de tu ruta: dormir, comer, agua, bici, transporte y salud, también sin cobertura.">
 <meta name="theme-color" content="#123f3a">
 <link rel="manifest" href="manifest.json">
@@ -19,7 +19,7 @@
     <path d="M-10 140 C 60 120, 90 60, 160 80 S 260 150, 300 90 S 370 20, 410 30" fill="none" stroke="#e8a33c" stroke-opacity=".6" stroke-width="3.5" stroke-dasharray="10 7" stroke-linecap="round"/>
   </svg>
   <div class="marca">
-    <div><h1>OdinGeo</h1><p>Dónde dormir, comer, beber agua o arreglar la bici, aquí o a lo largo de tu ruta</p></div>
+    <div><h1>HeyOdin</h1><p>Dónde dormir, comer, beber agua o arreglar la bici, aquí o a lo largo de tu ruta</p></div>
   </div>
 </header>
 
@@ -28,7 +28,7 @@
   <p id="aviso-lista" class="aviso" hidden></p>
   <section id="aqui-caja">
     <div class="aqui-fila">
-      <img src="odingeo.png" alt="OdinGeo" width="88" height="88">
+      <img src="heyodin.png" alt="HeyOdin" width="88" height="88">
       <div class="aqui-texto"><b>¿Qué hay cerca?</b><span>Los servicios que elijas a tu alrededor, al momento</span></div>
     </div>
     <button type="button" class="boton principal grande" id="buscar-aqui"><span aria-hidden="true">🔎</span> Buscar aquí</button>
@@ -45,7 +45,7 @@
   <section id="lista" aria-live="polite"></section>
   <section id="venb" hidden>
     <h2 class="seccion con-logo"><img src="venb.png" alt="" width="28" height="28"> En VenB móvil</h2>
-    <p class="suave">Rutas guardadas en VenB móvil en este móvil. Al añadir una, OdinGeo guarda su propia copia y descarga sus servicios.</p>
+    <p class="suave">Rutas guardadas en VenB móvil en este móvil. Al añadir una, HeyOdin guarda su propia copia y descarga sus servicios.</p>
     <div id="lista-venb"></div>
   </section>
   <p><label class="boton principal" for="archivo"><span aria-hidden="true">＋</span> Añadir una ruta</label>
@@ -64,7 +64,7 @@
   </details>
   <details class="ayuda" id="servidor-caja">
     <summary>Servidor de OpenStreetMap</summary>
-    <p>OdinGeo consulta servidores públicos de Overpass. Si tienes uno propio (por ejemplo, en el ordenador de casa), escribe su dirección y se usará el primero cuando responda; fuera de casa se usan los públicos. Tiene que ser <b>https://</b>.</p>
+    <p>HeyOdin consulta servidores públicos de Overpass. Si tienes uno propio (por ejemplo, en el ordenador de casa), escribe su dirección y se usará el primero cuando responda; fuera de casa se usan los públicos. Tiene que ser <b>https://</b>.</p>
     <label>Dirección <input type="url" id="servidor-url" placeholder="https://192.168.1.10/api/interpreter" inputmode="url" autocomplete="off"></label>
     <p class="botones-cat"><button type="button" class="boton" id="servidor-guardar">Guardar y probar</button></p>
     <p id="servidor-estado" class="suave" aria-live="polite"></p>
@@ -102,7 +102,7 @@
   <p class="suave">del track, a cada lado. Más distancia, más servicios y más datos que descargar.</p>
   <label>Salida (opcional) <input type="datetime-local" id="nueva-salida"></label>
   <label id="nueva-vel-caja">Velocidad media (km/h) <input type="number" id="nueva-vel" min="3" max="60" step="1"></label>
-  <p class="suave">Con la hora de salida, OdinGeo calcula a qué hora pasas por cada servicio y si estará abierto.</p>
+  <p class="suave">Con la hora de salida, HeyOdin calcula a qué hora pasas por cada servicio y si estará abierto.</p>
   <progress id="nueva-barra" max="100" hidden></progress>
   <p id="nueva-estado" class="suave" aria-live="polite"></p>
   <p class="botones"><button type="button" class="boton principal" id="nueva-guardar">Descargar servicios y guardar</button>
@@ -118,10 +118,10 @@
 
 <!-- ---------- créditos -->
 <dialog id="dlg-creditos" aria-labelledby="creditos-titulo">
-  <div class="creditos-cab"><img src="odingeo.png" alt="" width="64" height="64"><div><h2 id="creditos-titulo">OdinGeo</h2><small>versión <span id="creditos-version"></span></small></div></div>
-  <p><b>OdinGeo es un proyecto para ofrecer ayuda al viajero.</b> Quien recorre caminos y carreteras en bici, a pie o en cualquier medio, sobre todo por lugares poco poblados o desconocidos, necesita saber dónde puede dormir, comer, beber agua, descansar, arreglar la bici o encontrar un tren, un médico o una farmacia. OdinGeo los busca alrededor de tu ruta o del punto que elijas y los guarda en el móvil para consultarlos sin cobertura.</p>
-  <p><b>Por qué Odín.</b> En la mitología nórdica, Odín recorre el mundo disfrazado de caminante, con capa y sombrero de ala ancha, bajo nombres como <i>Vegtam</i>, «el acostumbrado al camino», o <i>Gangleri</i>, «el cansado de caminar». Llama a las puertas pidiendo fuego, comida y techo, y pone a prueba la hospitalidad de quien lo recibe. Los consejos del <i>Hávamál</i>, atribuidos a Odín, lo dicen así: «Fuego necesita el que llega con las rodillas heladas; comida y ropa precisa quien ha cruzado los montes. Agua necesita el que llega a la mesa, una toalla y una buena acogida». <i>Geo</i> es la tierra y su mapa: OdinGeo es el caminante que sabe dónde encontrar acogida.</p>
-  <p><b>Familia.</b> OdinGeo es hermana de VenB (rutas en bici) y de DragonFly (restricciones para volar el dron): lee las rutas de VenB móvil sin modificarlas y comparte con DragonFly la forma de guardar el mapa ocupando poco espacio.</p>
+  <div class="creditos-cab"><img src="heyodin.png" alt="" width="64" height="64"><div><h2 id="creditos-titulo">HeyOdin</h2><small>versión <span id="creditos-version"></span></small></div></div>
+  <p><b>HeyOdin es un proyecto para ofrecer ayuda al viajero.</b> Quien recorre caminos y carreteras en bici, a pie o en cualquier medio, sobre todo por lugares poco poblados o desconocidos, necesita saber dónde puede dormir, comer, beber agua, descansar, arreglar la bici o encontrar un tren, un médico o una farmacia. HeyOdin los busca alrededor de tu ruta o del punto que elijas y los guarda en el móvil para consultarlos sin cobertura.</p>
+  <p><b>Por qué Odín.</b> En la mitología nórdica, Odín recorre el mundo disfrazado de caminante, con capa y sombrero de ala ancha, bajo nombres como <i>Vegtam</i>, «el acostumbrado al camino», o <i>Gangleri</i>, «el cansado de caminar». Llama a las puertas pidiendo fuego, comida y techo, y pone a prueba la hospitalidad de quien lo recibe. Los consejos del <i>Hávamál</i>, atribuidos a Odín, lo dicen así: «Fuego necesita el que llega con las rodillas heladas; comida y ropa precisa quien ha cruzado los montes. Agua necesita el que llega a la mesa, una toalla y una buena acogida». «¡Hey, Odín!» es la llamada del viajero que pide ayuda: HeyOdin es el caminante que sabe dónde encontrar acogida.</p>
+  <p><b>Familia.</b> HeyOdin es hermana de VenB (rutas en bici) y de DragonFly (restricciones para volar el dron): lee las rutas de VenB móvil sin modificarlas y comparte con DragonFly la forma de guardar el mapa ocupando poco espacio.</p>
   <h3>Datos y programas</h3>
   <ul>
     <li>Servicios: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL), por medio de Overpass.</li>
@@ -129,11 +129,11 @@
     <li>Mapa base: Natural Earth (dominio público) y GeoNames (CC BY 4.0).</li>
     <li>Leaflet (BSD 2-Clause).</li>
   </ul>
-  <p class="legal">OdinGeo © José A. Jiménez (<a href="https://www.vivirenbici.es" target="_blank" rel="noopener">vivirenbici.es</a>) · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Información orientativa: OdinGeo no garantiza que un servicio exista, esté abierto o tenga plazas.</p>
+  <p class="legal">HeyOdin © José A. Jiménez (<a href="https://www.vivirenbici.es" target="_blank" rel="noopener">vivirenbici.es</a>) · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Información orientativa: HeyOdin no garantiza que un servicio exista, esté abierto o tenga plazas.</p>
   <p class="botones"><button type="button" class="boton principal" id="creditos-cerrar">Cerrar</button></p>
 </dialog>
 
-<footer id="pie"><a class="familia" href="https://www.vivirenbici.es" target="_blank" rel="noopener"><img src="venb.png" alt="" width="40" height="40"><span>Hermana de <b>VenB</b>, rutas en bici</span></a><span>OdinGeo <span id="version"></span> · <button type="button" class="enlace" id="abrir-creditos">Créditos</button> · © José A. Jiménez (<a href="https://www.vivirenbici.es" target="_blank" rel="noopener">vivirenbici.es</a>) · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · Servicios © colaboradores de OpenStreetMap · Mapa: IGN · Mapa base: Natural Earth y GeoNames (CC BY 4.0)</span></footer>
+<footer id="pie"><a class="familia" href="https://www.vivirenbici.es" target="_blank" rel="noopener"><img src="venb.png" alt="" width="40" height="40"><span>Hermana de <b>VenB</b>, rutas en bici</span></a><span>HeyOdin <span id="version"></span> · <button type="button" class="enlace" id="abrir-creditos">Créditos</button> · © José A. Jiménez (<a href="https://www.vivirenbici.es" target="_blank" rel="noopener">vivirenbici.es</a>) · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · Servicios © colaboradores de OpenStreetMap · Mapa: IGN · Mapa base: Natural Earth y GeoNames (CC BY 4.0)</span></footer>
 
 <script>const VERSION_APP = "__VERSION__";</script>
 <script src="leaflet.js"></script>
