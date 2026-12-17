@@ -1,5 +1,9 @@
 # Cambios de HeyOdin
 
+## 1.05 (17/12/2026)
+
+- El número de versión se ve en la cabecera, junto al nombre.
+
 ## 1.04 (17/12/2026)
 
 - Ocho categorías nuevas: **Puertos y collados** (con su altitud), **Zonas de baño y piscinas** (playas, zonas de baño y piscinas abiertas al público), **Máquinas expendedoras** (comida, bebida y cámaras de bici), **Desfibriladores**, **Lavanderías** y **Consignas de equipaje**, que vienen marcadas; y **Fuentes sin confirmar si son potables** (con un aviso en su ficha) y **Aparcabicis**, sin marcar porque en las ciudades hay cientos.

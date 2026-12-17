@@ -803,7 +803,7 @@ $("creditos-cerrar").onclick = () => $("dlg-creditos").close();
 
 // ---------- arranque
 $("version").textContent = VERSION_APP.startsWith("__") ? "" : VERSION_APP;
-$("creditos-version").textContent = $("version").textContent;
+$("creditos-version").textContent = $("cabecera-version").textContent = $("version").textContent;
 $("nueva-franja").innerHTML = FRANJAS.map(f => `<option value="${f}">${distTxt(f)}</option>`).join("");
 pintarCategorias($("categorias"));
 cambioSeleccion();

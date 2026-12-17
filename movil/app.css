@@ -14,6 +14,7 @@ a { color: #1d6b5a; }
 #cabecera .marca { position: relative; display: flex; align-items: center; gap: 14px; max-width: 720px; margin: 0 auto; }
 #cabecera h1 { margin: 0; font-size: 36px; line-height: 1.05; letter-spacing: .5px; font-weight: 800; }
 #cabecera h1 small { font-size: 18px; font-weight: 500; opacity: .75; letter-spacing: 0; }
+@media (max-width: 380px) { #cabecera .marca { margin-top: 18px; } }      /* la versión, por debajo del botón Instalar */
 #cabecera p { margin: 6px 0 0; font-size: 15px; font-weight: 400; opacity: .88; max-width: 30em; }
 #aqui-caja { margin: 0 0 6px; padding: 14px; border-radius: 16px; border: 1px solid #e3dcc8;
              background: linear-gradient(180deg, #f7f1e3 0%, #ffffff 70%); }
