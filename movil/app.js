@@ -60,7 +60,13 @@ function seleccion() {
   return new Set(OGServ.CATS.filter(c => c.def).map(c => c.id));
 }
 let ELEGIDAS = seleccion();
-function guardarSeleccion() { localStorage.setItem(SEL, JSON.stringify([...ELEGIDAS])); }
+function guardarSeleccion() { localStorage.setItem(SEL, JSON.stringify([...ELEGIDAS])); localStorage.setItem(SEL + "-datos", OGServ.DATOS); }
+// quien ya tenía su selección guardada: las categorías nuevas que vienen marcadas se le añaden una sola vez
+if (localStorage.getItem(SEL)) {
+  const v = +localStorage.getItem(SEL + "-datos") || 1;
+  if (v < OGServ.DATOS) { OGServ.nuevasDesde(v).forEach(c => ELEGIDAS.add(c)); guardarSeleccion(); }
+}
+const SIN_HORARIO = new Set(["puerto", "patrimonio", "naturaleza", "fuente", "dea", "aparcabicis"]);   // que falte el horario no dice nada
 function pintarCategorias(caja) {
   caja.innerHTML = OGServ.GRUPOS.map(g => `<div class="grupo"><h3>${esc(g)}</h3><div class="chips">${OGServ.CATS.filter(c => c.g === g).map(c =>
     `<label class="chip"><input type="checkbox" data-cat="${c.id}"${ELEGIDAS.has(c.id) ? " checked" : ""}><span>${c.e} ${esc(c.n)}</span></label>`).join("")}</div></div>`).join("")
@@ -472,7 +478,9 @@ function ficha(s) {
     h += `<li>🕒 ${esc(OGServ.horarioTxt(x.h))}${est ? ` · ahora ${est}` : ""}`;
     if (MODO === "ruta" && paso && s.km != null) { const t = paso(s.km), e2 = estadoHorario(s, t); if (e2) h += `<br>al pasar (${diaHora(t)} h): ${e2}`; }
     h += "</li>";
-  } else if (cat.g !== "Qué ver") h += `<li>🕒 Sin horario en OpenStreetMap</li>`;
+  } else if (!SIN_HORARIO.has(s.c)) h += `<li>🕒 Sin horario en OpenStreetMap</li>`;
+  if (s.c === "fuente") h += `<li>⚠️ <b>OpenStreetMap no dice si el agua es potable.</b> Busca un cartel o pregunta antes de beber.</li>`;
+  if (x.lugar) h += `<li>📍 ${esc(x.lugar)}</li>`;
   if (x.alt) h += `<li>⛰️ ${x.alt} m de altitud</li>`;
   const dir = OGServ.direccion(s);
   if (dir) h += `<li>📮 ${esc(dir)}</li>`;
@@ -481,7 +489,7 @@ function ficha(s) {
   if (x.tel) h += `<li>📞 ${x.tel.split(/\s*;\s*/).map(t => `<a href="tel:${esc(t.replace(/\s+/g, ""))}">${esc(t)}</a>`).join(" · ")}</li>`;
   if (x.web) h += `<li>🌐 <a href="${esc(/^https?:/.test(x.web) ? x.web : "https://" + x.web)}" target="_blank" rel="noopener">${esc(x.web.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a></li>`;
   if (x.mail) h += `<li>✉️ <a href="mailto:${esc(x.mail)}">${esc(x.mail)}</a></li>`;
-  const mas = [x.cocina && "cocina: " + x.cocina.replace(/;/g, ", "), x.estrellas && x.estrellas + " estrellas", x.pago === "yes" ? "de pago" : x.pago === "no" ? "gratuito" : "",
+  const mas = [x.plazas && x.plazas + (x.plazas === "1" ? " plaza" : " plazas"), x.cocina && "cocina: " + x.cocina.replace(/;/g, ", "), x.estrellas && x.estrellas + " estrellas", x.pago === "yes" ? "de pago" : x.pago === "no" ? "gratuito" : "",
                x.op && x.op !== s.n ? "gestiona: " + x.op : "", x.silla === "yes" ? "accesible en silla de ruedas" : "", x.desc].filter(Boolean);
   if (mas.length) h += `<li>ℹ️ ${esc(mas.join(" · "))}</li>`;
   h += `</ul><p class="botones-ficha">
@@ -514,7 +522,7 @@ function sinCategorias() { return ELEGIDAS.size ? "" : `<p class="aviso">No hay 
 // categorías elegidas que no existían cuando se descargaron los datos
 function avisoAntiguo(datos, como) {
   const f = OGServ.faltan(datos, ELEGIDAS);
-  return f.length ? `<p class="aviso">Lo guardado aquí es de una versión anterior y no incluye ${f.map(c => `«${esc(c.n)}»`).join(" ni ")}. ${como}</p>` : "";
+  return f.length ? `<p class="aviso">Lo guardado aquí es de una versión anterior y no incluye ${f.length > 3 ? `${f.length} de las categorías elegidas (${f.map(c => c.e).join(" ")})` : f.map(c => `«${esc(c.n)}»`).join(" ni ")}. ${como}</p>` : "";
 }
 
 // ---------- en una ruta: punto (posición o toque)

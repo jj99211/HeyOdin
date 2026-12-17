@@ -1,5 +1,11 @@
 # Cambios de HeyOdin
 
+## 1.04 (17/12/2026)
+
+- Ocho categorías nuevas: **Puertos y collados** (con su altitud), **Zonas de baño y piscinas** (playas, zonas de baño y piscinas abiertas al público), **Máquinas expendedoras** (comida, bebida y cámaras de bici), **Desfibriladores**, **Lavanderías** y **Consignas de equipaje**, que vienen marcadas; y **Fuentes sin confirmar si son potables** (con un aviso en su ficha) y **Aparcabicis**, sin marcar porque en las ciudades hay cientos.
+- Si ya habías elegido tus categorías, se conservan y se añaden una sola vez las nuevas que vienen marcadas.
+- Las fuentes que OpenStreetMap marca como potables salen ahora en «Agua potable» (antes, solo los grifos, manantiales y puntos de agua).
+
 ## 1.03 (17/12/2026)
 
 - Dos categorías nuevas, en el grupo «Qué ver»: **Patrimonio** (iglesias y otros lugares de culto, museos, galerías, obras de arte, atracciones, parques temáticos, monumentos, castillos, ruinas y yacimientos) y **Naturaleza y miradores** (miradores, cimas con su altitud, cuevas y cascadas). No vienen marcadas: se eligen en «Qué buscar» o con ☰. Las placas conmemorativas no se incluyen, porque en las ciudades hay cientos.

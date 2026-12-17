@@ -47,6 +47,7 @@ const OGServ = (() => {
     return publicos();
   }
 
+  const VENDE = /food|drink|water|coffee|sweets|snack|bread|milk|ice_cream|bicycle/;      // máquinas expendedoras: comida, bebida y cámaras de bici
   // Categorías, en el orden en que se muestran. La primera que encaja se queda con el elemento.
   // g: grupo del menú; def: marcada por defecto.
   const CATS = [
@@ -57,39 +58,55 @@ const OGServ = (() => {
     { id: "cafe", g: "Comer y beber", n: "Cafeterías y bares", e: "☕", def: 1, t: t => /^(cafe|bar|pub)$/.test(t.amenity) },
     { id: "restaurante", g: "Comer y beber", n: "Restaurantes", e: "🍽️", def: 1, t: t => /^(restaurant|fast_food)$/.test(t.amenity) },
     { id: "tienda", g: "Comer y beber", n: "Supermercados y tiendas de comida", e: "🛒", def: 1, t: t => /^(supermarket|convenience|bakery|greengrocer|general)$/.test(t.shop) },
-    { id: "agua", g: "Agua y descanso", n: "Agua potable", e: "🚰", def: 1, t: t => /^(drinking_water|water_point)$/.test(t.amenity) || ((t.man_made === "water_tap" || t.natural === "spring") && t.drinking_water === "yes") },
+    { id: "maquina", g: "Comer y beber", n: "Máquinas expendedoras", e: "🥤", def: 1, t: t => t.amenity === "vending_machine" && VENDE.test(t.vending) },
+    { id: "agua", g: "Agua y descanso", n: "Agua potable", e: "🚰", def: 1, t: t => /^(drinking_water|water_point)$/.test(t.amenity) || ((t.man_made === "water_tap" || t.natural === "spring" || t.amenity === "fountain") && t.drinking_water === "yes") },
+    { id: "fuente", g: "Agua y descanso", n: "Fuentes sin confirmar si son potables", e: "⛲", def: 0, t: t => (t.man_made === "water_tap" || t.natural === "spring" || t.amenity === "fountain") && t.drinking_water !== "no" },
     { id: "aseo", g: "Agua y descanso", n: "Aseos y duchas", e: "🚻", def: 0, t: t => /^(toilets|shower)$/.test(t.amenity) },
     { id: "descanso", g: "Agua y descanso", n: "Áreas de descanso", e: "🌳", def: 0, t: t => t.tourism === "picnic_site" || /^(rest_area|services)$/.test(t.highway) || (t.amenity === "shelter" && t.shelter_type !== "public_transport") },
+    { id: "bano", g: "Agua y descanso", n: "Zonas de baño y piscinas", e: "🏊", def: 1, t: t => /^(swimming_area|bathing_place|water_park)$/.test(t.leisure) || t.natural === "beach" || (t.leisure === "swimming_pool" && /^(yes|public|permissive)$/.test(t.access)) || (t.leisure === "sports_centre" && /swimming/.test(t.sport)) },
     { id: "bici", g: "Bici", n: "Tiendas y talleres de bici", e: "🚲", def: 1, t: t => t.shop === "bicycle" },
     { id: "reparacion", g: "Bici", n: "Puntos de reparación de bici", e: "🔧", def: 1, t: t => t.amenity === "bicycle_repair_station" },
     { id: "recarga", g: "Bici", n: "Recarga de bici eléctrica", e: "🔌", def: 0, t: t => t.amenity === "charging_station" },
+    { id: "aparcabicis", g: "Bici", n: "Aparcabicis", e: "🅿️", def: 0, t: t => t.amenity === "bicycle_parking" && !/^(private|no)$/.test(t.access) },
     { id: "gasolinera", g: "Vehículos a motor", n: "Gasolineras", e: "⛽", def: 0, t: t => t.amenity === "fuel" },
     { id: "taller", g: "Vehículos a motor", n: "Talleres de coche y moto", e: "🛠️", def: 0, t: t => /^(car_repair|motorcycle_repair|tyres)$/.test(t.shop) },
     { id: "tren", g: "Transporte", n: "Estaciones de tren", e: "🚆", def: 1, t: t => /^(station|halt)$/.test(t.railway) && !/^(subway|light_rail|funicular|monorail)$/.test(t.station) },
     { id: "bus", g: "Transporte", n: "Estaciones de autobús", e: "🚌", def: 1, t: t => t.amenity === "bus_station" },
     { id: "farmacia", g: "Salud", n: "Farmacias", e: "💊", def: 1, t: t => t.amenity === "pharmacy" },
     { id: "medico", g: "Salud", n: "Hospitales y centros de salud", e: "🏥", def: 1, t: t => /^(hospital|clinic|doctors)$/.test(t.amenity) },
+    { id: "dea", g: "Salud", n: "Desfibriladores", e: "❤️", def: 1, t: t => t.emergency === "defibrillator" },
+    { id: "lavanderia", g: "Servicios", n: "Lavanderías", e: "🧺", def: 1, t: t => t.shop === "laundry" },
+    { id: "consigna", g: "Servicios", n: "Consignas de equipaje", e: "🧳", def: 1, t: t => /^(left_luggage|luggage_locker)$/.test(t.amenity) },
     { id: "correos", g: "Servicios", n: "Oficinas de correos", e: "✉️", def: 0, t: t => t.amenity === "post_office" },
     { id: "ayuntamiento", g: "Servicios", n: "Ayuntamientos", e: "🏛️", def: 0, t: t => t.amenity === "townhall" },
     { id: "cajero", g: "Servicios", n: "Cajeros y bancos", e: "🏧", def: 0, t: t => /^(atm|bank)$/.test(t.amenity) },
     { id: "turismo", g: "Servicios", n: "Oficinas de turismo", e: "ℹ️", def: 0, t: t => t.tourism === "information" },
     { id: "policia", g: "Servicios", n: "Policía y Guardia Civil", e: "👮", def: 0, t: t => t.amenity === "police" },
+    { id: "puerto", g: "Qué ver", n: "Puertos y collados", e: "🚵", def: 1, t: t => t.mountain_pass === "yes" || (t.natural === "saddle" && !!t.name) },
     // 1.03. Una «atracción» que es un elemento natural va a naturaleza
     { id: "patrimonio", g: "Qué ver", n: "Patrimonio", e: "🏰", def: 0, t: t => t.amenity === "place_of_worship" || /^(museum|gallery|theme_park|artwork)$/.test(t.tourism) || /^(monument|memorial|castle|ruins|archaeological_site)$/.test(t.historic) || (t.tourism === "attraction" && !t.natural && !t.waterway) },
     { id: "naturaleza", g: "Qué ver", n: "Naturaleza y miradores", e: "⛰️", def: 0, t: t => /^(viewpoint|attraction)$/.test(t.tourism) || /^(peak|cave_entrance)$/.test(t.natural) || t.waterway === "waterfall" },
   ];
-  // Qué es cada elemento de «Qué ver» (muchos no tienen nombre). El primero que encaja.
+  // Qué es cada elemento de las categorías que mezclan varias cosas (muchos no tienen nombre). El primero que encaja.
   const TIPOS = [["historic", { castle: "castillo, torre o palacio", monument: "monumento", memorial: "monumento conmemorativo", ruins: "ruinas", archaeological_site: "yacimiento arqueológico" }],
     ["tourism", { museum: "museo", gallery: "galería de arte", artwork: "obra de arte", theme_park: "parque temático", viewpoint: "mirador" }],
     ["natural", { peak: "cima", cave_entrance: "cueva" }], ["waterway", { waterfall: "cascada" }]];
   const CULTO = { christian: "iglesia o ermita", muslim: "mezquita", jewish: "sinagoga" };
+  const TIPO_CAT = {
+    puerto: t => t.mountain_pass === "yes" ? "puerto de montaña" : "collado",
+    fuente: t => t.natural === "spring" ? "manantial" : t.man_made === "water_tap" ? "grifo" : "fuente",
+    bano: t => t.natural === "beach" ? "playa" : { swimming_pool: "piscina", water_park: "parque acuático", sports_centre: "centro deportivo con piscina" }[t.leisure] || "zona de baño",
+    maquina: t => /bicycle/.test(t.vending) ? "máquina con cámaras o recambios de bici" : /food|sweets|snack|bread|milk|ice_cream/.test(t.vending) ? "máquina de comida" : "máquina de bebidas",
+    patrimonio: tipoDe, naturaleza: tipoDe,
+  };
   function tipoDe(t) {
     if (t.amenity === "place_of_worship") return CULTO[t.religion] || "lugar de culto";
     for (const [k, v] of TIPOS) if (Object.hasOwn(v, t[k] || "")) return v[t[k]];
     return t.tourism === "attraction" ? "atracción turística" : "";
   }
   // Categorías añadidas después de la 1.00: lo descargado antes (sin «datos» o con un número menor) no las trae.
-  const DATOS = 2, NUEVAS = { patrimonio: 2, naturaleza: 2 };
+  const DATOS = 3, NUEVAS = { patrimonio: 2, naturaleza: 2, puerto: 3, fuente: 3, bano: 3, maquina: 3, aparcabicis: 3, dea: 3, lavanderia: 3, consigna: 3 };
+  const nuevasDesde = datos => CATS.filter(c => c.def && (NUEVAS[c.id] || 1) > datos).map(c => c.id);
   const faltan = (datos, elegidas) => CATS.filter(c => elegidas.has(c.id) && (NUEVAS[c.id] || 1) > (datos || 1));
   const POR_ID = Object.fromEntries(CATS.map(c => [c.id, c]));
   const GRUPOS = [...new Set(CATS.map(c => c.g))];
@@ -102,8 +119,9 @@ const OGServ = (() => {
     '["shop"~"^(supermarket|convenience|bakery|greengrocer|general|bicycle|car_repair|motorcycle_repair|tyres)$"]',
     '["railway"~"^(station|halt)$"]',
     '["highway"~"^(rest_area|services)$"]',
-    '["man_made"="water_tap"]["drinking_water"="yes"]',
-    '["natural"="spring"]["drinking_water"="yes"]',
+    '["man_made"="water_tap"]["drinking_water"!="no"]',
+    '["natural"="spring"]["drinking_water"!="no"]',
+    '["amenity"="fountain"]["drinking_water"!="no"]',
     '["amenity"="charging_station"]["bicycle"="yes"]',
     '["amenity"="place_of_worship"]',
     '["tourism"~"^(museum|gallery|artwork|attraction|theme_park|viewpoint)$"]',
@@ -111,6 +129,18 @@ const OGServ = (() => {
     '["historic"="memorial"]["memorial"!~"^(plaque|blue_plaque|stolperstein)$"]',   // sin las placas: cientos en las ciudades
     '["natural"~"^(peak|cave_entrance)$"]',
     '["waterway"="waterfall"]',
+    // 1.04. De las piscinas, solo las que OSM marca como abiertas al público: hay miles de particulares
+    '["mountain_pass"="yes"]',
+    '["natural"="saddle"]["name"]',
+    '["leisure"~"^(swimming_area|bathing_place|water_park)$"]',
+    '["natural"="beach"]',
+    '["leisure"="swimming_pool"]["access"~"^(yes|public|permissive)$"]',
+    '["leisure"="sports_centre"]["sport"~"swimming"]',
+    '["shop"="laundry"]',
+    '["emergency"="defibrillator"]',
+    '["amenity"="vending_machine"]["vending"~"food|drink|water|coffee|sweets|snack|bread|milk|ice_cream|bicycle"]',
+    '["amenity"="bicycle_parking"]["access"!~"^(private|no)$"]',
+    '["amenity"~"^(left_luggage|luggage_locker)$"]',
   ];
 
   const conTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("sin respuesta (cobertura)")), ms))]);
@@ -196,7 +226,11 @@ const OGServ = (() => {
     pon("cp", "addr:postcode");
     pon("cocina", "cuisine"); pon("estrellas", "stars"); pon("pago", "fee"); pon("op", "operator"); pon("marca", "brand");
     pon("desc", "description"); pon("silla", "wheelchair"); pon("bici", "service:bicycle:repair");
-    if (cat.g === "Qué ver") { const q = tipoDe(t); if (q) x.tipo = q; if (t.natural === "peak" && parseFloat(t.ele) > 0) x.alt = Math.round(parseFloat(t.ele)); }
+    const q = TIPO_CAT[cat.id] && TIPO_CAT[cat.id](t);
+    if (q) x.tipo = q;
+    if ((t.natural === "peak" || cat.id === "puerto") && parseFloat(t.ele) > 0) x.alt = Math.round(parseFloat(t.ele));
+    if (cat.id === "dea") pon("lugar", "defibrillator:location");
+    if (cat.id === "aparcabicis") pon("plazas", "capacity");
     return { id: el.type[0] + el.id, la: +la.toFixed(6), lo: +lo.toFixed(6), c: cat.id, n: t.name || t.brand || "", x };
   }
   function leer(j, vistos, sal) {
@@ -294,5 +328,5 @@ const OGServ = (() => {
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.n, s.x.pob || pueblo].filter(Boolean).join(", "));
   }
 
-  return { CATS, POR_ID, GRUPOS, DATOS, faltan, propio, ponerPropio, valePropio, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
+  return { CATS, POR_ID, GRUPOS, DATOS, faltan, nuevasDesde, propio, ponerPropio, valePropio, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
 })();
