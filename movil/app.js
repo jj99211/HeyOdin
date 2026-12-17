@@ -285,7 +285,7 @@ async function guardarRuta(id, R, estado, barra, boton) {
     }
     const consultado = new Date().toISOString();
     await guardarJSON(claveDatos(id), { version: 1, nombre: R.nombre, pts: R.pts, venb: R.venb, salida: R.salida, velocidad: R.velocidad,
-                                        franja: R.franja, serv, consultado });
+                                        franja: R.franja, serv, datos: OGServ.DATOS, consultado });
     const m = meta();
     m.rutas[id] = { nombre: R.nombre, km: R.pts[R.pts.length - 1][2], franja: R.franja, n: serv.length, salida: R.salida, consultado,
                     guardada: (m.rutas[id] && m.rutas[id].guardada) || Date.now(), venb: R.venb_id || (m.rutas[id] && m.rutas[id].venb) || null };
@@ -453,6 +453,10 @@ function repetirSeleccion() {
 }
 
 // ---------- ficha de un servicio
+function nombreServ(s) {                   // sin nombre en OSM: qué es («Mirador») o su categoría
+  const t = s.x.tipo;
+  return s.n || (t ? t[0].toUpperCase() + t.slice(1) : OGServ.POR_ID[s.c].n);
+}
 function estadoHorario(s, cuando) {
   const a = OGServ.abierto(s.x.h, cuando);
   return a === true ? '<span class="abierto">abierto</span>' : a === false ? '<span class="cerrado">cerrado</span>' : "";
@@ -462,13 +466,14 @@ function ficha(s) {
   let desde = null;
   if (marca && marca.sel) desde = marca.sel;
   else if (ultimaPos) desde = { lat: ultimaPos.lat, lon: ultimaPos.lon, origen: "gps" };
-  let h = `<div class="ficha-cab"><span class="ficha-emoji">${cat.e}</span><div><b>${esc(s.n || cat.n)}</b><small>${esc(cat.n)}${x.marca && x.marca !== s.n ? " · " + esc(x.marca) : ""}</small></div></div><ul class="ficha">`;
+  let h = `<div class="ficha-cab"><span class="ficha-emoji">${cat.e}</span><div><b>${esc(nombreServ(s))}</b><small>${esc(cat.n)}${x.tipo ? " · " + esc(x.tipo) : ""}${x.marca && x.marca !== s.n ? " · " + esc(x.marca) : ""}</small></div></div><ul class="ficha">`;
   if (x.h) {
     const est = estadoHorario(s, ahora);
     h += `<li>🕒 ${esc(OGServ.horarioTxt(x.h))}${est ? ` · ahora ${est}` : ""}`;
     if (MODO === "ruta" && paso && s.km != null) { const t = paso(s.km), e2 = estadoHorario(s, t); if (e2) h += `<br>al pasar (${diaHora(t)} h): ${e2}`; }
     h += "</li>";
-  } else h += `<li>🕒 Sin horario en OpenStreetMap</li>`;
+  } else if (cat.g !== "Qué ver") h += `<li>🕒 Sin horario en OpenStreetMap</li>`;
+  if (x.alt) h += `<li>⛰️ ${x.alt} m de altitud</li>`;
   const dir = OGServ.direccion(s);
   if (dir) h += `<li>📮 ${esc(dir)}</li>`;
   if (desde) h += `<li>📏 A ${distTxt(dist(desde.lat, desde.lon, s.la, s.lo))} en línea recta de ${desde.origen === "gps" ? "tu posición" : "el punto elegido"}</li>`;
@@ -492,7 +497,7 @@ function ficha(s) {
 // línea de un servicio en las listas (al tocarla se abre su ficha)
 function lineaServ(s, extra) {
   const cat = OGServ.POR_ID[s.c];
-  return `<li><button type="button" class="linea" data-s="${esc(s.id)}"><span class="ico">${cat.e}</span><span class="txt"><b>${esc(s.n || cat.n)}</b> ${extra}${s.x.h ? " " + estadoHorario(s, new Date()) : ""}</span></button></li>`;
+  return `<li><button type="button" class="linea" data-s="${esc(s.id)}"><span class="ico">${cat.e}</span><span class="txt"><b>${esc(nombreServ(s))}</b> ${extra}${s.x.h ? " " + estadoHorario(s, new Date()) : ""}</span></button></li>`;
 }
 function activarLineas(lista) {
   const por = new Map(lista.map(s => [s.id, s]));
@@ -506,6 +511,12 @@ function cercaDe(lat, lon, radio) {
 }
 function sinCategorias() { return ELEGIDAS.size ? "" : `<p class="aviso">No hay ninguna categoría elegida: pulsa ☰ para elegir qué buscar.</p>`; }
 
+// categorías elegidas que no existían cuando se descargaron los datos
+function avisoAntiguo(datos, como) {
+  const f = OGServ.faltan(datos, ELEGIDAS);
+  return f.length ? `<p class="aviso">Lo guardado aquí es de una versión anterior y no incluye ${f.map(c => `«${esc(c.n)}»`).join(" ni ")}. ${como}</p>` : "";
+}
+
 // ---------- en una ruta: punto (posición o toque)
 function seleccionar(lat, lon, origen, prec, quieto) {
   if (!Rt) return;
@@ -514,7 +525,7 @@ function seleccionar(lat, lon, origen, prec, quieto) {
   const c = masCercano(lat, lon), p = Rt.pts[c.i];
   if (c.d > Rt.franja) { pintarFuera(c, p, origen, prec); return; }
   let s = `<p class="dato">${origen === "gps" ? "📍 Tu posición" : "Punto elegido en el mapa"}${prec ? ` (±${coma(prec)} m)` : ""} · km <b>${kmTxt(p[2])}</b> de la ruta${c.d > 30 ? ` (a ${distTxt(c.d)} del track)` : ""}${paso ? ` · paso previsto ${diaHora(paso(p[2]))} h` : ""}</p>`;
-  s += sinCategorias();
+  s += sinCategorias() + avisoAntiguo(Rt.datos, "Con cobertura, pulsa «↻ Servicios».");
   // por delante: el siguiente de cada categoría elegida y, después, todos en orden de km
   const delante = SERV.filter(x => ELEGIDAS.has(x.c) && x.km != null && x.km >= p[2] - 0.05 && x.km - p[2] <= DELANTE_KM).sort((a, b) => a.km - b.km);
   const sig = [], vistos = new Set();
@@ -674,7 +685,7 @@ async function nuevaArea(lat, lon) {
     teselas = teselasDe(lat, lon);
     await bajarTeselas(teselas, f => progresoLugar(`Mapa del IGN: ${teselas.length} imágenes…`, 0.4 + f * 0.6));
   } finally { soltar(); }
-  const a = { id: Date.now().toString(36), lat, lon, r: RADIO_LUGAR, t: Date.now(), consultado: new Date().toISOString(), serv, teselas };
+  const a = { id: Date.now().toString(36), lat, lon, r: RADIO_LUGAR, t: Date.now(), consultado: new Date().toISOString(), serv, datos: OGServ.DATOS, teselas };
   LG.areas.push(a);
   await podar();
   await guardarLugar();
@@ -740,7 +751,8 @@ async function puntoLugar(lat, lon, origen, prec) {
   }
   a.t = Date.now();
   const cerca = cercaDe(lat, lon, RADIO_LUGAR - CERCA_M);
-  let s = `<p class="dato">${origen === "gps" ? "📍 Tu posición" : "Punto elegido en el mapa"}${prec ? ` (±${coma(prec)} m)` : ""}</p>` + sinCategorias();
+  let s = `<p class="dato">${origen === "gps" ? "📍 Tu posición" : "Punto elegido en el mapa"}${prec ? ` (±${coma(prec)} m)` : ""}</p>` + sinCategorias()
+    + avisoAntiguo(a.datos, "Con cobertura, borra en la portada el último «Buscar aquí» y vuelve a buscar.");
   const sig = [], vistos = new Set();
   for (const o of cerca) if (!vistos.has(o.s.c)) { vistos.add(o.s.c); sig.push(o); }
   if (sig.length) s += `<h4>El más cercano de cada tipo</h4><ul class="lista-serv">${sig.map(o => lineaServ(o.s, `<span class="dato">a ${distTxt(o.d)}</span>`)).join("")}</ul>`;
@@ -771,11 +783,11 @@ $("buscar-aqui").onclick = async () => { if (await abrirLugar()) $("estoy-aqui")
 $("servidor-url").value = OGServ.propio();
 $("servidor-guardar").onclick = async () => {
   const u = $("servidor-url").value.trim(), est = $("servidor-estado");
-  if (u && !/^https:\/\//.test(u)) { est.textContent = "Tiene que empezar por https:// (el navegador no deja consultar http:// desde HeyOdin)."; return; }
+  if (u && !OGServ.valePropio(u)) { est.textContent = "Tiene que empezar por https://, o por http://127.0.0.1 si está en este mismo aparato (el navegador no deja consultar otras direcciones http:// desde HeyOdin)."; return; }
   OGServ.ponerPropio(u);
   if (!u) { est.textContent = "Sin servidor propio: se usan los públicos."; return; }
-  est.textContent = "Probando…";
-  const r = await OGServ.probarPropio(u, 8000);
+  est.textContent = "Probando… Si el navegador pide permiso para acceder a la red local o a otras aplicaciones del aparato, acéptalo.";
+  const r = await OGServ.probarPropio(u, 30000);     // con tiempo para contestar a ese permiso
   est.textContent = r.ok ? `Guardado. Responde: ${r.txt}` : `Guardado, pero ahora ${r.txt}. Se usarán los públicos mientras no responda.`;
 };
 $("abrir-creditos").onclick = () => $("dlg-creditos").showModal();

@@ -1,5 +1,11 @@
 # Cambios de HeyOdin
 
+## 1.03 (17/12/2026)
+
+- Dos categorías nuevas, en el grupo «Qué ver»: **Patrimonio** (iglesias y otros lugares de culto, museos, galerías, obras de arte, atracciones, parques temáticos, monumentos, castillos, ruinas y yacimientos) y **Naturaleza y miradores** (miradores, cimas con su altitud, cuevas y cascadas). No vienen marcadas: se eligen en «Qué buscar» o con ☰. Las placas conmemorativas no se incluyen, porque en las ciudades hay cientos.
+- Las rutas y zonas guardadas con versiones anteriores no traen esas categorías: si las eliges, HeyOdin avisa de que hay que actualizar la ruta o repetir «Buscar aquí».
+- Servidor propio de Overpass: además de una dirección `https://`, vale uno que esté en el mismo ordenador (`http://127.0.0.1`). Se usa el primero cuando responde; si no, los servidores públicos, como siempre. Si no responde, no se vuelve a probar hasta pasados 2 minutos, para no retrasar cada tramo fuera de casa.
+
 ## 1.02 (15/12/2026)
 
 - Botón **📲 Instalar** en la portada, siempre visible mientras HeyOdin no esté instalada. Si el navegador permite instalarla (Chrome), lo hace al pulsarlo; si no (iPhone, Firefox, Samsung, Vivaldi y otros, o si se ha abierto dentro de WhatsApp, Gmail…), explica los pasos para ese navegador. Es `instalar.js`, el mismo que usa DragonFly móvil.

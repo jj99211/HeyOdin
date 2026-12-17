@@ -69,8 +69,8 @@
   </details>
   <details class="ayuda" id="servidor-caja">
     <summary>Servidor de OpenStreetMap</summary>
-    <p>HeyOdin consulta servidores públicos de Overpass. Si tienes uno propio (por ejemplo, en el ordenador de casa), escribe su dirección y se usará el primero cuando responda; fuera de casa se usan los públicos. Tiene que ser <b>https://</b>.</p>
-    <label>Dirección <input type="url" id="servidor-url" placeholder="https://192.168.1.10/api/interpreter" inputmode="url" autocomplete="off"></label>
+    <p>HeyOdin consulta servidores públicos de Overpass. Si tienes uno propio, escribe su dirección y se usará el primero cuando responda; si no responde (por ejemplo, fuera de casa), se usan los públicos. La dirección se guarda solo en este navegador. Si el servidor está en este mismo ordenador, vale <b>http://127.0.0.1</b> (con su puerto); si está en otro, tiene que ser <b>https://</b>. Ten en cuenta que solo encontrará servicios de los países que tenga cargados.</p>
+    <label>Dirección <input type="url" id="servidor-url" placeholder="http://127.0.0.1:8890/api/interpreter" inputmode="url" autocomplete="off"></label>
     <p class="botones-cat"><button type="button" class="boton" id="servidor-guardar">Guardar y probar</button></p>
     <p id="servidor-estado" class="suave" aria-live="polite"></p>
   </details>

@@ -9,12 +9,18 @@ const OGServ = (() => {
                     "https://overpass.kumi.systems/api/interpreter",
                     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
                     "https://overpass.private.coffee/api/interpreter"];
-  // Servidor propio (opcional, p. ej. en el PC de casa por HTTPS): se prueba el primero si responde enseguida.
+  // Servidor propio (opcional): se prueba el primero si responde enseguida; si no, los públicos. Puede estar en el mismo
+  // ordenador (http://127.0.0.1: los navegadores lo admiten desde una web HTTPS) o en otro sitio por HTTPS.
+  // Publicada, no hay ninguno por defecto; servida en local para desarrollo (movil.sh local), el de este ordenador.
   // Un servidor que responde «banned» se salta durante VETO_DIAS.
   const PROPIO = "heyodin-overpass-propio", VETOS = "heyodin-overpass-vetos", VETO_DIAS = 7;
   const leerLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-  const propio = () => leerLS(PROPIO, "") || "";
-  function ponerPropio(url) { url = String(url || "").trim(); if (url) localStorage.setItem(PROPIO, JSON.stringify(url)); else localStorage.removeItem(PROPIO); }
+  const EN_LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i;
+  const PROPIO_DEF = EN_LOCAL.test(location.href) ? "http://127.0.0.1:8890/api/interpreter" : "";
+  const propio = () => leerLS(PROPIO, PROPIO_DEF);
+  const valePropio = url => /^https:\/\//i.test(url) || EN_LOCAL.test(url);
+  let propioCaido = 0;                     // si no responde (fuera de casa), no se vuelve a probar en 2 minutos
+  function ponerPropio(url) { propioCaido = 0; localStorage.setItem(PROPIO, JSON.stringify(String(url || "").trim())); }
   function vetar(url) { const v = leerLS(VETOS, {}); v[url] = Date.now(); localStorage.setItem(VETOS, JSON.stringify(v)); }
   function publicos() {
     const v = leerLS(VETOS, {}), lim = Date.now() - VETO_DIAS * 864e5;
@@ -35,7 +41,10 @@ const OGServ = (() => {
   }
   async function servidores() {
     const u = propio();
-    return u && (await probarPropio(u)).ok ? [u, ...publicos()] : publicos();
+    if (!u || Date.now() - propioCaido < 120000) return publicos();
+    if ((await probarPropio(u)).ok) return [u, ...publicos()];
+    propioCaido = Date.now();
+    return publicos();
   }
 
   // Categorías, en el orden en que se muestran. La primera que encaja se queda con el elemento.
@@ -65,7 +74,23 @@ const OGServ = (() => {
     { id: "cajero", g: "Servicios", n: "Cajeros y bancos", e: "🏧", def: 0, t: t => /^(atm|bank)$/.test(t.amenity) },
     { id: "turismo", g: "Servicios", n: "Oficinas de turismo", e: "ℹ️", def: 0, t: t => t.tourism === "information" },
     { id: "policia", g: "Servicios", n: "Policía y Guardia Civil", e: "👮", def: 0, t: t => t.amenity === "police" },
+    // 1.03. Una «atracción» que es un elemento natural va a naturaleza
+    { id: "patrimonio", g: "Qué ver", n: "Patrimonio", e: "🏰", def: 0, t: t => t.amenity === "place_of_worship" || /^(museum|gallery|theme_park|artwork)$/.test(t.tourism) || /^(monument|memorial|castle|ruins|archaeological_site)$/.test(t.historic) || (t.tourism === "attraction" && !t.natural && !t.waterway) },
+    { id: "naturaleza", g: "Qué ver", n: "Naturaleza y miradores", e: "⛰️", def: 0, t: t => /^(viewpoint|attraction)$/.test(t.tourism) || /^(peak|cave_entrance)$/.test(t.natural) || t.waterway === "waterfall" },
   ];
+  // Qué es cada elemento de «Qué ver» (muchos no tienen nombre). El primero que encaja.
+  const TIPOS = [["historic", { castle: "castillo, torre o palacio", monument: "monumento", memorial: "monumento conmemorativo", ruins: "ruinas", archaeological_site: "yacimiento arqueológico" }],
+    ["tourism", { museum: "museo", gallery: "galería de arte", artwork: "obra de arte", theme_park: "parque temático", viewpoint: "mirador" }],
+    ["natural", { peak: "cima", cave_entrance: "cueva" }], ["waterway", { waterfall: "cascada" }]];
+  const CULTO = { christian: "iglesia o ermita", muslim: "mezquita", jewish: "sinagoga" };
+  function tipoDe(t) {
+    if (t.amenity === "place_of_worship") return CULTO[t.religion] || "lugar de culto";
+    for (const [k, v] of TIPOS) if (Object.hasOwn(v, t[k] || "")) return v[t[k]];
+    return t.tourism === "attraction" ? "atracción turística" : "";
+  }
+  // Categorías añadidas después de la 1.00: lo descargado antes (sin «datos» o con un número menor) no las trae.
+  const DATOS = 2, NUEVAS = { patrimonio: 2, naturaleza: 2 };
+  const faltan = (datos, elegidas) => CATS.filter(c => elegidas.has(c.id) && (NUEVAS[c.id] || 1) > (datos || 1));
   const POR_ID = Object.fromEntries(CATS.map(c => [c.id, c]));
   const GRUPOS = [...new Set(CATS.map(c => c.g))];
 
@@ -80,6 +105,12 @@ const OGServ = (() => {
     '["man_made"="water_tap"]["drinking_water"="yes"]',
     '["natural"="spring"]["drinking_water"="yes"]',
     '["amenity"="charging_station"]["bicycle"="yes"]',
+    '["amenity"="place_of_worship"]',
+    '["tourism"~"^(museum|gallery|artwork|attraction|theme_park|viewpoint)$"]',
+    '["historic"~"^(monument|castle|ruins|archaeological_site)$"]',
+    '["historic"="memorial"]["memorial"!~"^(plaque|blue_plaque|stolperstein)$"]',   // sin las placas: cientos en las ciudades
+    '["natural"~"^(peak|cave_entrance)$"]',
+    '["waterway"="waterfall"]',
   ];
 
   const conTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("sin respuesta (cobertura)")), ms))]);
@@ -165,6 +196,7 @@ const OGServ = (() => {
     pon("cp", "addr:postcode");
     pon("cocina", "cuisine"); pon("estrellas", "stars"); pon("pago", "fee"); pon("op", "operator"); pon("marca", "brand");
     pon("desc", "description"); pon("silla", "wheelchair"); pon("bici", "service:bicycle:repair");
+    if (cat.g === "Qué ver") { const q = tipoDe(t); if (q) x.tipo = q; if (t.natural === "peak" && parseFloat(t.ele) > 0) x.alt = Math.round(parseFloat(t.ele)); }
     return { id: el.type[0] + el.id, la: +la.toFixed(6), lo: +lo.toFixed(6), c: cat.id, n: t.name || t.brand || "", x };
   }
   function leer(j, vistos, sal) {
@@ -262,5 +294,5 @@ const OGServ = (() => {
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.n, s.x.pob || pueblo].filter(Boolean).join(", "));
   }
 
-  return { CATS, POR_ID, GRUPOS, propio, ponerPropio, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
+  return { CATS, POR_ID, GRUPOS, DATOS, faltan, propio, ponerPropio, valePropio, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
 })();
