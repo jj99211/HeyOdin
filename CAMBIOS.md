@@ -1,5 +1,9 @@
 # Cambios de HeyOdin
 
+## 1.06 (19/12/2026)
+
+- Portada más clara, en tarjetas con cabecera de color, como VenB móvil. La principal es la del programa: «Buscar aquí», «Abrir sin moverme», «Borrar» y «Qué buscar». Debajo, «Mis rutas en HeyOdin», con «Añadir una ruta», y al final, en azul, las rutas guardadas en VenB móvil. No cambia lo que hace la aplicación ni lo que tengas guardado.
+
 ## 1.05 (17/12/2026)
 
 - El número de versión se ve en la cabecera, junto al nombre.

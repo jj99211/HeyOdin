@@ -16,15 +16,8 @@ a { color: #1d6b5a; }
 #cabecera h1 small { font-size: 18px; font-weight: 500; opacity: .75; letter-spacing: 0; }
 @media (max-width: 380px) { #cabecera .marca { margin-top: 18px; } }      /* la versión, por debajo del botón Instalar */
 #cabecera p { margin: 6px 0 0; font-size: 15px; font-weight: 400; opacity: .88; max-width: 30em; }
-#aqui-caja { margin: 0 0 6px; padding: 14px; border-radius: 16px; border: 1px solid #e3dcc8;
-             background: linear-gradient(180deg, #f7f1e3 0%, #ffffff 70%); }
 .aqui-fila { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .aqui-fila img { flex: none; border-radius: 18px; }
-.aqui-texto b { display: block; font-size: 20px; color: #123f3a; }
-.aqui-texto span { font-size: 14px; color: #555; }
-#aqui-caja .suave { margin: 10px 0 0; }
-h2.seccion.con-logo { display: flex; align-items: center; gap: 8px; }
-h2.seccion.con-logo img { border-radius: 4px; }
 #pie .familia { display: inline-flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 6px 12px 6px 6px; background: #fff;
                 border: 1px solid #dde3e6; border-radius: 12px; color: #222; text-decoration: none; font-size: 14px; }
 #pie .familia img { border-radius: 6px; }
@@ -48,8 +41,6 @@ main { flex: 1; }
 .ruta .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .ruta .estado { font-size: 14px; color: #555; }
 .vacio { color: #666; }
-h2.seccion { font-size: 17px; margin: 18px 0 2px; }
-.ruta.venb { background: #f9fbfb; border-style: dashed; }
 .boton.grande { width: 100%; justify-content: center; font-size: 19px; padding: 14px; }
 #centrar { font-size: 20px; padding: 6px 14px; }
 
@@ -106,12 +97,12 @@ dialog progress { width: 100%; }
 dialog .botones { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* HeyOdin */
-.seccion-cat { margin: 14px 0 0; }
+.seccion-cat { margin: 12px 0; padding: 8px 12px; background: #fff; border: 1px solid #c3c9d1; border-radius: 10px; }
 .seccion-cat summary { cursor: pointer; list-style: none; }
 .seccion-cat summary::-webkit-details-marker { display: none; }
-.seccion-cat summary h2 { display: inline-flex; align-items: baseline; gap: 8px; margin: 0 0 6px; }
-.seccion-cat summary h2::before { content: "▸"; color: #8a4b14; }
-.seccion-cat[open] summary h2::before { content: "▾"; }
+.seccion-cat summary h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 17px; }
+.seccion-cat summary h3::before { content: "▸"; color: #8a4b14; }
+.seccion-cat[open] summary h3::before { content: "▾"; }
 #cat-resumen { font-size: 13px; font-weight: 400; color: #666; }
 .categorias .grupo h3 { margin: 10px 0 4px; font-size: 13px; color: #8a4b14; text-transform: uppercase; letter-spacing: .5px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -149,3 +140,28 @@ dialog select { display: block; width: 100%; font: inherit; padding: 8px; border
 #dlg-creditos ul { padding-left: 20px; margin: 0; }
 #servidor-caja label { display: block; margin: 8px 0; font-weight: 600; }
 #servidor-caja input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; font: inherit; border: 1px solid #9aa7ad; border-radius: 6px; }
+
+/* 1.06: portada en tarjetas con cabecera de color (--c), como VenB móvil: el programa, sus rutas y las de VenB móvil. Igual en HeyOdin y DragonFly */
+.p-app { --c:#123f3a; --cf:#e6f1ec; }
+.p-rutas { --c:#8a4b14; --cf:#f8eedd; }
+.p-venb { --c:#2c5aa0; --cf:#e4ecf7; }
+.panel { background: var(--cf); border: 1px solid var(--c); border-radius: 14px; margin: 0 0 22px; padding: 0 12px 12px; overflow: hidden;
+         box-shadow: 0 3px 10px rgba(0,0,0,.28); }
+.panel > h2 { display: flex; align-items: center; gap: 8px; margin: 0 -12px 12px; padding: 11px 14px; background: var(--c); color: #fff;
+              font-size: 20px; line-height: 1.2; }
+.panel > h2 img { border-radius: 4px; }
+.panel .cuenta { font-weight: 500; opacity: .85; }
+.panel .suave { margin: 10px 0; color: #555; }
+.panel .boton { border-color: var(--c); color: var(--c); }
+.panel .boton.principal { background: var(--c); color: #fff; }
+.panel .boton.peligro { color: #b71c1c; border-color: #e0a3a3; }
+.panel .ruta { border-color: #c3c9d1; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.panel > :last-child, .panel > :last-child > .ruta:last-child { margin-bottom: 0; }
+.p-app { border-width: 2px; border-radius: 18px; box-shadow: 0 5px 16px rgba(0,0,0,.35); }
+.p-app > h2 { padding: 14px; font-size: 23px; }
+.p-app .aqui-texto { font-size: 17px; line-height: 1.35; color: #333; }
+#lugar-guardado { margin: 12px 0; }
+#lugar-guardado:empty { display: none; }
+#lugar-guardado .estado { font-size: 14px; color: #555; }
+#lugar-guardado .botones { display: flex; gap: 8px; margin-top: 8px; }
+#lugar-guardado #lugar-abrir { flex: 1; justify-content: center; }

@@ -31,35 +31,42 @@
 <!-- ---------- portada -->
 <main id="pantalla-lista">
   <p id="aviso-lista" class="aviso" hidden></p>
-  <section id="aqui-caja">
+  <!-- tarjeta principal: el programa -->
+  <section class="panel p-app" id="aqui-caja">
+    <h2>¿Qué hay cerca?</h2>
     <div class="aqui-fila">
       <img src="heyodin.png" alt="HeyOdin" width="88" height="88">
-      <div class="aqui-texto"><b>¿Qué hay cerca?</b><span>Los servicios que elijas a tu alrededor, al momento</span></div>
+      <div class="aqui-texto">Los servicios que elijas a tu alrededor, al momento y sin ruta</div>
     </div>
     <button type="button" class="boton principal grande" id="buscar-aqui"><span aria-hidden="true">🔎</span> Buscar aquí</button>
-    <p class="suave">Sin ruta. Descarga los servicios de OpenStreetMap y un mapa del IGN de unos 5 km a tu alrededor, con más detalle cerca del punto (hace falta cobertura; después funciona sin ella).</p>
     <div id="lugar-guardado"></div>
+    <details class="seccion-cat">
+      <summary><h3>Qué buscar <small id="cat-resumen"></small></h3></summary>
+      <div id="categorias" class="categorias"></div>
+    </details>
+    <p class="suave">Descarga los servicios de OpenStreetMap y un mapa del IGN de unos 5 km a tu alrededor, con más detalle cerca del punto (hace falta cobertura; después funciona sin ella).</p>
   </section>
 
-  <details class="seccion-cat">
-    <summary><h2 class="seccion">Qué buscar <small id="cat-resumen"></small></h2></summary>
-    <div id="categorias" class="categorias"></div>
-  </details>
+  <!-- rutas guardadas en la aplicación -->
+  <section class="panel p-rutas">
+    <h2>Mis rutas en HeyOdin <span class="cuenta" id="cuenta-rutas"></span></h2>
+    <div id="lista" aria-live="polite"></div>
+    <label class="boton principal grande" for="archivo"><span aria-hidden="true">＋</span> Añadir una ruta</label>
+    <input type="file" id="archivo" accept=".gpx,.json,application/gpx+xml,application/json,application/octet-stream" hidden>
+  </section>
 
-  <h2 class="seccion">Rutas</h2>
-  <section id="lista" aria-live="polite"></section>
-  <section id="venb" hidden>
-    <h2 class="seccion con-logo"><img src="venb.png" alt="" width="28" height="28"> En VenB móvil</h2>
+  <!-- rutas de VenB móvil (solo lectura) -->
+  <section class="panel p-venb" id="venb" hidden>
+    <h2><img src="venb.png" alt="" width="28" height="28"> En VenB móvil <span class="cuenta" id="cuenta-venb"></span></h2>
     <p class="suave">Rutas guardadas en VenB móvil en este móvil. Al añadir una, HeyOdin guarda su propia copia y descarga sus servicios.</p>
     <div id="lista-venb"></div>
   </section>
-  <p><label class="boton principal" for="archivo"><span aria-hidden="true">＋</span> Añadir una ruta</label>
-     <input type="file" id="archivo" accept=".gpx,.json,application/gpx+xml,application/json,application/octet-stream" hidden></p>
+
   <details class="ayuda">
     <summary>Cómo se usa</summary>
     <ol>
-      <li><b>Qué buscar.</b> Marca arriba las categorías que te interesan (también desde el mapa, con <b>☰</b>). Solo cambian lo que se ve: se descarga todo, así que puedes cambiarlas sin cobertura.</li>
-      <li><b>Con cobertura</b> (en casa, antes de salir): pulsa <b>Añadir una ruta</b> y elige un GPX o el archivo <code>.venb.json</code> que crea VenB con «Llevar al móvil». Las rutas que ya tengas en VenB móvil salen en «En VenB móvil»: pulsa <b>Añadir</b>. Elige la distancia al track y, si quieres, la hora de salida, y pulsa <b>Descargar servicios</b>.</li>
+      <li><b>Qué buscar.</b> Marca en la tarjeta principal las categorías que te interesan (también desde el mapa, con <b>☰</b>). Solo cambian lo que se ve: se descarga todo, así que puedes cambiarlas sin cobertura.</li>
+      <li><b>Con cobertura</b> (en casa, antes de salir): pulsa <b>Añadir una ruta</b> y elige un GPX o el archivo <code>.venb.json</code> que crea VenB con «Llevar al móvil». Las rutas que ya tengas en VenB móvil salen abajo, en la tarjeta azul «En VenB móvil»: pulsa <b>Añadir</b>. Elige la distancia al track y, si quieres, la hora de salida, y pulsa <b>Descargar servicios</b>.</li>
       <li><b>En la ruta, sin cobertura</b>: pulsa <b>📍 Estoy aquí</b> o toca un sitio del mapa. Verás el siguiente servicio de cada tipo por delante (km, distancia al track y hora prevista de paso), lo que tienes cerca y la lista de los próximos kilómetros. Si te sales de la franja descargada, puedes pasar a <b>Buscar aquí</b> en ese punto.</li>
       <li><b>Toca un servicio</b> (en el mapa o en una lista) para ver su ficha: horario y si está abierto ahora o cuando pases, dirección, distancia, teléfono, web y enlaces a Google Maps y OpenStreetMap.</li>
       <li><b>Sin ruta: 🔎 Buscar aquí.</b> Con cobertura, busca tu posición y descarga los servicios de unos 5 km a la redonda y un mapa del IGN (con más detalle cerca). Toca otro sitio: fuera de los círculos se descarga su zona. <b>⌖</b> vuelve a tu posición. Se guardan las últimas 8 zonas durante 30 días; las más antiguas se borran solas, nunca la de tu posición.</li>
