@@ -10,7 +10,8 @@ const OGServ = (() => {
                     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
                     "https://overpass.private.coffee/api/interpreter"];
   // Servidor propio (opcional): se prueba el primero si responde enseguida; si no, los públicos. Puede estar en el mismo
-  // ordenador (http://127.0.0.1: los navegadores lo admiten desde una web HTTPS) o en otro sitio por HTTPS.
+  // ordenador (http://127.0.0.1), en la red local (http:// con una IP privada o un nombre .local: Chrome lo admite desde una web
+  // HTTPS si se acepta el permiso de red local; comprobado con Chrome 158 de escritorio) o en otro sitio por HTTPS.
   // Publicada, no hay ninguno por defecto; servida en local para desarrollo (movil.sh local), el de este ordenador.
   // Un servidor que responde «banned» se salta durante VETO_DIAS.
   const PROPIO = "heyodin-overpass-propio", VETOS = "heyodin-overpass-vetos", VETO_DIAS = 7;
@@ -18,7 +19,15 @@ const OGServ = (() => {
   const EN_LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i;
   const PROPIO_DEF = EN_LOCAL.test(location.href) ? "http://127.0.0.1:8890/api/interpreter" : "";
   const propio = () => leerLS(PROPIO, PROPIO_DEF);
-  const valePropio = url => /^https:\/\//i.test(url) || EN_LOCAL.test(url);
+  const EN_RED = /^http:\/\/(10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}|[a-z0-9-]+\.local)(:\d+)?\//i;
+  const valePropio = url => /^https:\/\//i.test(url) || EN_LOCAL.test(url) || EN_RED.test(url);
+  // Completa lo que se escribe a medias: «192.168.1.50:8890» → «http://192.168.1.50:8890/api/interpreter»
+  function completar(txt) {
+    let u = String(txt || "").trim();
+    if (!u) return "";
+    if (!/^[a-z]+:\/\//i.test(u)) u = ([EN_LOCAL, EN_RED].some(r => r.test(`http://${u}/`)) ? "http://" : "https://") + u;
+    return /^https?:\/\/[^/]+\/?$/i.test(u) ? u.replace(/\/$/, "") + "/api/interpreter" : u;
+  }
   let propioCaido = 0;                     // si no responde (fuera de casa), no se vuelve a probar en 2 minutos
   function ponerPropio(url) { propioCaido = 0; localStorage.setItem(PROPIO, JSON.stringify(String(url || "").trim())); }
   function vetar(url) { const v = leerLS(VETOS, {}); v[url] = Date.now(); localStorage.setItem(VETOS, JSON.stringify(v)); }
@@ -34,7 +43,10 @@ const OGServ = (() => {
     const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
     try {
       const r = await fetch(estadoURL(url), { signal: c.signal, cache: "no-store" });
-      const txt = (await r.text()).split("\n").slice(0, 2).join(" ").slice(0, 120);
+      const todo = await r.text();
+      // en otra red, esa misma IP puede ser de otro aparato: solo vale si contesta como un Overpass
+      if (r.ok && !/Connected as/i.test(todo)) return { ok: false, txt: "responde, pero no parece un servidor Overpass" };
+      const txt = todo.split("\n").slice(0, 2).join(" ").slice(0, 120);
       return { ok: r.ok, txt: r.ok ? txt : `responde con un error (${r.status})` };
     } catch (e) { return { ok: false, txt: c.signal.aborted ? "no responde (¿fuera de casa?)" : "no se puede conectar (" + e.message + ")" }; }
     finally { clearTimeout(t); }
@@ -186,6 +198,22 @@ const OGServ = (() => {
     }
     return null;
   }
+  // El propio, sin reintentos: al primer fallo se pasa a los públicos. Mientras calcula se comprueba cada VIGILA ms que
+  // sigue ahí (si se sale de casa a mitad de una descarga, la consulta se quedaría colgada hasta agotar el tiempo).
+  const VIGILA = 8000;
+  async function probarElPropio(url, q, est) {
+    const c = new AbortController(), fin = setTimeout(() => c.abort(), 150000);
+    const vigila = setInterval(async () => { if (!(await probarPropio(url)).ok) c.abort(); }, VIGILA);
+    try {
+      const r = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), signal: c.signal });
+      const j = r.ok ? await r.json() : null;
+      if (j && !j.error && Array.isArray(j.elements) && !/runtime error/i.test(j.remark || "")) return j;
+    } catch (e) { /* no responde: a los públicos */ }
+    finally { clearTimeout(fin); clearInterval(vigila); }
+    est.error = new Error("el servidor propio no ha respondido bien");
+    propioCaido = Date.now();
+    return null;
+  }
   // aviso(servidor, segundos): se llama cada segundo mientras se espera, para que la descarga no parezca colgada
   async function overpass(q, aviso = () => {}) {
     const est = { srv: "", t0: Date.now(), error: null };
@@ -200,7 +228,7 @@ const OGServ = (() => {
         for (const url of pendientes) {
           if (pausadoHasta(url) > Date.now()) continue;
           est.srv = nombreServidor(url); est.t0 = Date.now(); aviso(est.srv, 0);
-          const j = await probar(url, q, est);
+          const j = await (url === propio() ? probarElPropio : probar)(url, q, est);
           if (j) { localStorage.setItem(ULTIMO, JSON.stringify(url)); return j; }
         }
         pendientes = pendientes.filter(u => pausadoHasta(u) > Date.now());   // los que están en pausa por un 429
@@ -328,5 +356,5 @@ const OGServ = (() => {
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.n, s.x.pob || pueblo].filter(Boolean).join(", "));
   }
 
-  return { CATS, POR_ID, GRUPOS, DATOS, faltan, nuevasDesde, propio, ponerPropio, valePropio, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
+  return { CATS, POR_ID, GRUPOS, DATOS, faltan, nuevasDesde, propio, ponerPropio, valePropio, completar, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
 })();

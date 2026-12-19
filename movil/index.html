@@ -76,10 +76,22 @@
   </details>
   <details class="ayuda" id="servidor-caja">
     <summary>Servidor de OpenStreetMap</summary>
-    <p>HeyOdin consulta servidores públicos de Overpass. Si tienes uno propio, escribe su dirección y se usará el primero cuando responda; si no responde (por ejemplo, fuera de casa), se usan los públicos. La dirección se guarda solo en este navegador. Si el servidor está en este mismo ordenador, vale <b>http://127.0.0.1</b> (con su puerto); si está en otro, tiene que ser <b>https://</b>. Ten en cuenta que solo encontrará servicios de los países que tenga cargados.</p>
-    <label>Dirección <input type="url" id="servidor-url" placeholder="http://127.0.0.1:8890/api/interpreter" inputmode="url" autocomplete="off"></label>
+    <p>HeyOdin consulta servidores públicos de Overpass; no hace falta tocar nada aquí. Si estás en una red local y tienes acceso a un servidor Overpass propio, puedes acelerar la búsqueda de servicios poniendo aquí su dirección. Se usará el primero cuando responda; si no responde (por ejemplo, fuera de casa), se usan los públicos.</p>
+    <label>Dirección <input type="url" id="servidor-url" placeholder="Ej.: http://192.168.1.50:8890/api/interpreter" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <p class="botones-cat"><button type="button" class="boton" id="servidor-guardar">Guardar y probar</button></p>
     <p id="servidor-estado" class="suave" aria-live="polite"></p>
+    <details id="servidor-ayuda">
+      <summary>Cómo tener un servidor propio</summary>
+      <p>Overpass es software libre y se puede instalar en un ordenador con Linux, cargando solo los datos de un país o de una región. Con España ocupa unos 15–25 GB. Solo encontrará servicios de los países que tenga cargados. Instrucciones (en inglés): <a href="https://dev.overpass-api.de/overpass-doc/en/more_info/setup.html" target="_blank" rel="noopener">guía de Overpass</a> o <a href="https://github.com/wiktorn/Overpass-API" target="_blank" rel="noopener">versión para Docker</a>.</p>
+      <p>Para usarlo desde el móvil:</p>
+      <ul>
+        <li>El móvil y el ordenador tienen que estar en la misma red wifi, y el ordenador, encendido.</li>
+        <li>El servidor tiene que admitir conexiones de la red local (no solo del propio ordenador), el cortafuegos tiene que permitirlas y las respuestas tienen que llevar la cabecera CORS <b>Access-Control-Allow-Origin</b>.</li>
+        <li>La dirección es la IP del ordenador en la red local (suele empezar por 192.168), con su puerto. Conviene fijarla en el rúter para que no cambie. <b>127.0.0.1</b> solo vale si HeyOdin se abre en el mismo ordenador que el servidor.</li>
+        <li>Chrome pide permiso para acceder a la red local: hay que aceptarlo. Otros navegadores pueden no permitirlo si la dirección no es https://.</li>
+      </ul>
+      <p>La dirección se guarda solo en este navegador.</p>
+    </details>
   </details>
   <p class="legal">Servicios de OpenStreetMap: pueden faltar o estar desactualizados, y los horarios son orientativos. Si dependes de un servicio (agua, comida, alojamiento), confírmalo antes de salir.</p>
 </main>

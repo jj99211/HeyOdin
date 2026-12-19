@@ -6,7 +6,7 @@ HeyOdin es una aplicación web para el móvil (PWA), hermana de [VenB](https://g
 
 - Código: `movil/` (`app.js`, interfaz; `servicios.js`, categorías, Overpass y horarios).
 - ZIP para el blog: `scripts/movil.sh`; prueba local: `scripts/movil.sh local`.
-- Servidor propio de Overpass (opcional): se configura en la portada, «Servidor de OpenStreetMap». HTTPS, o `http://127.0.0.1:<puerto>` si está en el mismo ordenador. Se usa el primero si responde; si no, los públicos. Con `scripts/movil.sh local` se usa por defecto `http://127.0.0.1:8890/api/interpreter`.
+- Servidor propio de Overpass (opcional): se configura en la portada, «Servidor de OpenStreetMap». HTTPS, o `http://127.0.0.1:<puerto>` si está en el mismo ordenador, o `http://<IP privada>:<puerto>` si está en otro de la red local (Chrome pide permiso). Se usa el primero si responde; si no, los públicos. Con `scripts/movil.sh local` se usa por defecto `http://127.0.0.1:8890/api/interpreter`.
 - [Cambios](CAMBIOS.md)
 
 ## Licencia

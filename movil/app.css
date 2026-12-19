@@ -165,3 +165,6 @@ dialog select { display: block; width: 100%; font: inherit; padding: 8px; border
 #lugar-guardado .estado { font-size: 14px; color: #555; }
 #lugar-guardado .botones { display: flex; gap: 8px; margin-top: 8px; }
 #lugar-guardado #lugar-abrir { flex: 1; justify-content: center; }
+#servidor-ayuda { margin-top: 10px; }
+#servidor-ayuda ul { padding-left: 20px; margin: 6px 0; }
+#servidor-ayuda li { margin: 4px 0; }

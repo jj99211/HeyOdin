@@ -791,13 +791,13 @@ $("buscar-aqui").onclick = async () => { if (await abrirLugar()) $("estoy-aqui")
 // ---------- servidor propio de Overpass (opcional)
 $("servidor-url").value = OGServ.propio();
 $("servidor-guardar").onclick = async () => {
-  const u = $("servidor-url").value.trim(), est = $("servidor-estado");
-  if (u && !OGServ.valePropio(u)) { est.textContent = "Tiene que empezar por https://, o por http://127.0.0.1 si está en este mismo aparato (el navegador no deja consultar otras direcciones http:// desde HeyOdin)."; return; }
+  const u = $("servidor-url").value = OGServ.completar($("servidor-url").value), est = $("servidor-estado");
+  if (u && !OGServ.valePropio(u)) { est.textContent = "Esa dirección no vale. Tiene que ser la IP de un ordenador de tu red local (por ejemplo, http://192.168.1.50:8890), http://127.0.0.1 si el servidor está en este mismo aparato, o una dirección https://."; return; }
   OGServ.ponerPropio(u);
   if (!u) { est.textContent = "Sin servidor propio: se usan los públicos."; return; }
   est.textContent = "Probando… Si el navegador pide permiso para acceder a la red local o a otras aplicaciones del aparato, acéptalo.";
   const r = await OGServ.probarPropio(u, 30000);     // con tiempo para contestar a ese permiso
-  est.textContent = r.ok ? `Guardado. Responde: ${r.txt}` : `Guardado, pero ahora ${r.txt}. Se usarán los públicos mientras no responda.`;
+  est.textContent = r.ok ? `Guardado. Responde: ${r.txt}` : `Guardado, pero ahora ${r.txt}. Se usarán los públicos mientras no responda. Mira «Cómo tener un servidor propio».`;
 };
 $("abrir-creditos").onclick = () => $("dlg-creditos").showModal();
 $("creditos-cerrar").onclick = () => $("dlg-creditos").close();

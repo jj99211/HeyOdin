@@ -1,5 +1,10 @@
 # Cambios de HeyOdin
 
+## 1.07 (19/12/2026)
+
+- El servidor propio de Overpass puede estar en otro ordenador de la red local (`http://192.168.…`), también desde el móvil: Chrome pide permiso una vez. Basta con escribir la IP y el puerto. Texto más claro y ayuda desplegable, «Cómo tener un servidor propio».
+- Fuera de casa, el servidor propio se descarta en unos segundos y se usan los públicos, también si deja de responder a mitad de una descarga o si otro aparato tiene su misma IP en otra red.
+
 ## 1.06 (19/12/2026)
 
 - Portada más clara, en tarjetas con cabecera de color, como VenB móvil. La principal es la del programa: «Buscar aquí», «Abrir sin moverme», «Borrar» y «Qué buscar». Debajo, «Mis rutas en HeyOdin», con «Añadir una ruta», y al final, en azul, las rutas guardadas en VenB móvil. No cambia lo que hace la aplicación ni lo que tengas guardado.
