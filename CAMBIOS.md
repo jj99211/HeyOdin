@@ -1,5 +1,11 @@
 # Cambios de HeyOdin
 
+## 1.08 (19/12/2026)
+
+- El mapa ya no mezcla estilos: «Buscar aquí» usa siempre el IGN Base y cada ruta, el de su mapa guardado. Con cobertura, lo que falta del mapa se pide a internet mientras se mira, en lugar de quedar vacío o borroso. Sin cobertura se sigue viendo lo guardado.
+- En el mapa, cuando hay más servicios de los que caben (400), se reparten por toda la pantalla y se avisa de que hay que ampliar para verlos todos. Antes se dibujaban los primeros de la lista y se llenaba solo una esquina.
+- Servidor propio: si se escribe la dirección acabada en `/api/status` (la de comprobación), se corrige sola a `/api/interpreter`. Antes se daba por buena, pero las búsquedas iban a los servidores públicos.
+
 ## 1.07 (19/12/2026)
 
 - El servidor propio de Overpass puede estar en otro ordenador de la red local (`http://192.168.…`), también desde el móvil: Chrome pide permiso una vez. Basta con escribir la IP y el puerto. Texto más claro y ayuda desplegable, «Cómo tener un servidor propio».

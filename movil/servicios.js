@@ -26,7 +26,8 @@ const OGServ = (() => {
     let u = String(txt || "").trim();
     if (!u) return "";
     if (!/^[a-z]+:\/\//i.test(u)) u = ([EN_LOCAL, EN_RED].some(r => r.test(`http://${u}/`)) ? "http://" : "https://") + u;
-    return /^https?:\/\/[^/]+\/?$/i.test(u) ? u.replace(/\/$/, "") + "/api/interpreter" : u;
+    if (/^https?:\/\/[^/]+\/?$/i.test(u)) return u.replace(/\/$/, "") + "/api/interpreter";
+    return u.replace(/\/api(\/(status|interpreter)?)?\/?$/i, "/api/interpreter");     // «/api/status» solo sirve para comprobar
   }
   let propioCaido = 0;                     // si no responde (fuera de casa), no se vuelve a probar en 2 minutos
   function ponerPropio(url) { propioCaido = 0; localStorage.setItem(PROPIO, JSON.stringify(String(url || "").trim())); }

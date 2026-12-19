@@ -68,6 +68,9 @@ body.en-ruta #pie, body.en-ruta #cabecera { display: none; }
 #aviso-mapa { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); z-index: 500; margin: 0; width: max-content;
               max-width: 92%; background: rgba(255,255,255,.95); border: 1px solid #c9a23a; border-radius: 8px; padding: 6px 10px;
               font-size: 13px; text-align: center; }
+#aviso-tope { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); z-index: 499; margin: 0; width: max-content; max-width: 78%;
+              background: rgba(255,255,255,.92); border: 1px solid #9aa7ad; border-radius: 8px; padding: 4px 8px; font-size: 12px; text-align: center; pointer-events: none; }
+#aviso-mapa:not([hidden]) + #aviso-tope { top: 118px; }
 #botones-ruta { display: flex; gap: 8px; padding: 8px; background: #fff; border-top: 1px solid #dde3e6; }
 #botones-ruta #estoy-aqui { flex: 1; justify-content: center; font-size: 18px; }
 #pista { margin: 0; padding: 0 10px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: #fff; font-size: 12px; color: #666; text-align: center; }

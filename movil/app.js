@@ -309,33 +309,59 @@ async function guardarRuta(id, R, estado, barra, boton) {
 }
 
 // ---------- fondo: imágenes guardadas en el móvil (VenB móvil o las de HeyOdin). Si falta el nivel pedido, se amplía
-// uno guardado de menos detalle (hasta 4 niveles).
-async function buscarTesela(z, x, y) {
-  for (let d = 0; d <= 4 && z - d >= 0; d++) {
-    const zz = z - d, xx = x >> d, yy = y >> d;
-    for (const t of TESELAS) {
+// uno guardado de menos detalle (hasta 4 niveles). Con cobertura, lo que falte se pide a internet (sin guardarlo).
+// Un solo estilo por pantalla (ESTILO): el IGN Base en «Buscar aquí» y, en una ruta, el de su mapa guardado. Los otros
+// estilos guardados solo se usan sin cobertura, para no dejar huecos.
+let ESTILO = IGN_BASE;
+const Z_MAX_RED = 17;                        // más allá, estos mapas no tienen imágenes: se amplían las de este nivel
+const recorte = (z, x, y, d) => ({ d, ox: x - ((x >> d) << d), oy: y - ((y >> d) << d) });
+async function buscarTesela(z, x, y, estilos, hasta = 4) {
+  for (let d = 0; d <= hasta && z - d >= 0; d++)
+    for (const t of estilos) {
       try {
-        const r = await caches.match(urlTesela(t, zz, xx, yy));
-        if (r) return { url: URL.createObjectURL(await r.blob()), d, ox: x - (xx << d), oy: y - (yy << d) };
+        const r = await caches.match(urlTesela(t, z - d, x >> d, y >> d));
+        if (r) return { url: URL.createObjectURL(await r.blob()), ...recorte(z, x, y, d) };
       } catch (e) { return null; }
     }
-  }
   return null;
+}
+function ponerTesela(el, t, img = new Image()) {
+  const s = 256 * 2 ** t.d;
+  if (t.url) img.src = t.url;
+  img.width = s; img.height = s; img.alt = "";
+  img.style.left = -t.ox * 256 + "px"; img.style.top = -t.oy * 256 + "px";
+  for (const v of el.querySelectorAll("img")) soltarImagen(v);
+  el.replaceChildren(img); el.dataset.ok = "1";
+}
+const soltarImagen = i => { if (i.src.startsWith("blob:")) URL.revokeObjectURL(i.src); };
+// la de internet, encima de lo guardado cuando llega; devuelve si ha llegado
+function teselaDeRed(el, estilo, c) {
+  return new Promise(fin => {
+    const d = Math.max(0, c.z - Z_MAX_RED), img = new Image();
+    el.pendiente = img;
+    img.onload = () => { el.pendiente = null; ponerTesela(el, recorte(c.z, c.x, c.y, d), img); fin(true); };
+    img.onerror = () => { el.pendiente = null; fin(false); };
+    img.src = urlTesela(estilo, c.z - d, c.x >> d, c.y >> d);
+  });
 }
 const Fondo = L.GridLayer.extend({
   createTile(c, hecho) {
-    const el = document.createElement("div");
+    const el = document.createElement("div"), estilo = ESTILO;
     el.className = "tesela"; el.dataset.ok = "0";
-    if (!SEGURA) { setTimeout(() => hecho(null, el), 0); return el; }
-    buscarTesela(c.z, c.x, c.y).then(t => {
-      if (t) {
-        const img = new Image(), s = 256 * 2 ** t.d;
-        img.src = t.url; img.width = s; img.height = s; img.alt = "";
-        img.style.left = -t.ox * 256 + "px"; img.style.top = -t.oy * 256 + "px";
-        el.appendChild(img); el.dataset.ok = "1";
-      }
+    (async () => {
+      let t = SEGURA ? await buscarTesela(c.z, c.x, c.y, [estilo]) : null;
+      const exacta = t && t.d <= Math.max(0, c.z - Z_MAX_RED), red = !exacta && navigator.onLine && c.z >= 0;
+      if (!t && !red && SEGURA) t = await buscarTesela(c.z, c.x, c.y, TESELAS);
+      if (t) ponerTesela(el, t);
       hecho(null, el);
-    });
+      if (!red || el.fuera) return;
+      const llega = await teselaDeRed(el, estilo, c);
+      if (!llega && !t && SEGURA && !el.fuera) {        // sin red de verdad: otro estilo guardado, si lo hay
+        const o = await buscarTesela(c.z, c.x, c.y, TESELAS);
+        if (o) ponerTesela(el, o);
+      }
+      revisarFondo();
+    })();
     return el;
   },
 });
@@ -381,7 +407,7 @@ function puebloCercano(lat, lon) {         // para el enlace a Google Maps cuand
 // ---------- mapa y pantalla del mapa (ruta o «Buscar aquí»)
 let mapa = null, fondo = null, capaServ = null, capaTrack = null, marca = null, Rt = null, rutaId = null, paso = null;
 let MODO = "ruta", SERV = [], ultimaPos = null;           // SERV: los servicios de la ruta o de las zonas guardadas
-const AVISO_VENB = "Esa zona no se ha descargado en local en la aplicación de navegación de rutas";
+const AVISO_MAPA = "Sin cobertura, y el mapa de esta zona no está guardado";
 function prepararMapa() {
   if (mapa) return;
   mapa = L.map("mapa", { zoomSnap: 0.25, maxZoom: 19, tap: false });     // pellizcar para ampliar: touchZoom de Leaflet
@@ -390,7 +416,11 @@ function prepararMapa() {
   mapaBase();
   fondo = new Fondo({ maxZoom: 19, attribution: "Mapa © IGN / OpenTopoMap · Servicios © colaboradores de OpenStreetMap" }).addTo(mapa);
   fondo.on("load", revisarFondo);
-  fondo.on("tileunload", e => { const i = e.tile.querySelector("img"); if (i) URL.revokeObjectURL(i.src); });
+  fondo.on("tileunload", e => {
+    e.tile.fuera = true;
+    if (e.tile.pendiente) { e.tile.pendiente.onload = e.tile.pendiente.onerror = null; e.tile.pendiente.src = ""; }
+    for (const i of e.tile.querySelectorAll("img")) soltarImagen(i);
+  });
   capaTrack = L.layerGroup().addTo(mapa); capaServ = L.layerGroup().addTo(mapa);
   mapa.on("click", e => MODO === "lugar" ? puntoLugar(e.latlng.lat, e.latlng.lng, "mapa") : seleccionar(e.latlng.lat, e.latlng.lng, "mapa"));
   mapa.on("moveend", pintarServicios);
@@ -399,32 +429,53 @@ function mostrarPantalla(titulo) {
   $("pantalla-lista").hidden = true; $("pantalla-ruta").hidden = false; document.body.classList.add("en-ruta");
   $("ruta-nombre").textContent = titulo; $("resultado").hidden = true;
   $("actualizar").hidden = MODO === "lugar";
-  $("aviso-mapa").textContent = MODO === "lugar" ? "Fuera de lo descargado: toca un punto para descargar su zona (hace falta cobertura)" : AVISO_VENB;
+  $("aviso-mapa").textContent = AVISO_MAPA;
   $("pista").textContent = MODO === "lugar" ? "Pulsa «Estoy aquí», toca un sitio del mapa o un servicio. Fuera de los círculos se descarga la zona." : "Pulsa «Estoy aquí», toca un sitio del mapa o un servicio.";
   $("centrar").hidden = !ultimaPos;
 }
-// servicios visibles: los de las categorías elegidas dentro de la vista (como mucho 400; con poco zoom, puntos pequeños)
+// servicios visibles: los de las categorías elegidas dentro de la vista (con poco zoom, puntos pequeños). Como mucho
+// MAX_VISIBLES: si hay más, se reparten por toda la pantalla (Overpass los da ordenados por zonas y, cogiendo los
+// primeros, se llenaba una esquina y el resto quedaba vacío) y se avisa de que hay que ampliar.
+const MAX_VISIBLES = 400, CASILLA = 48;      // CASILLA: lado, en píxeles, de la cuadrícula del reparto
+function repartir(lista, z) {
+  if (lista.length <= MAX_VISIBLES) return lista;
+  const casillas = new Map();
+  for (const s of lista) {
+    const p = mapa.project([s.la, s.lo], z), k = Math.floor(p.x / CASILLA) + "," + Math.floor(p.y / CASILLA);
+    if (casillas.has(k)) casillas.get(k).push(s); else casillas.set(k, [s]);
+  }
+  // una vuelta tras otra, uno de cada casilla; si no caben todas las casillas en una vuelta, salteadas
+  const sal = [], cs = [...casillas.values()];
+  for (let v = 0; sal.length < MAX_VISIBLES; v++) {
+    const vuelta = cs.filter(c => c.length > v), libres = MAX_VISIBLES - sal.length, paso = Math.max(1, vuelta.length / libres);
+    for (let i = 0; i < vuelta.length && sal.length < MAX_VISIBLES; i += paso) sal.push(vuelta[Math.floor(i)][v]);
+  }
+  return sal;
+}
 function pintarServicios() {
   if (!capaServ) return;
   capaServ.clearLayers();
-  const b = mapa.getBounds().pad(0.15), z = mapa.getZoom(), chico = z < 13;
-  let n = 0;
-  for (const s of SERV) {
-    if (!ELEGIDAS.has(s.c) || !b.contains([s.la, s.lo])) continue;
+  const vista = mapa.getBounds(), b = vista.pad(0.15), z = mapa.getZoom(), chico = z < 13;
+  const todos = SERV.filter(s => ELEGIDAS.has(s.c) && b.contains([s.la, s.lo])), ver = repartir(todos, z);
+  for (const s of ver) {
     const cat = OGServ.POR_ID[s.c];
     const m = chico
       ? L.circleMarker([s.la, s.lo], { radius: 5, color: "#fff", weight: 1, fillColor: "#8a4b14", fillOpacity: .9, bubblingMouseEvents: false })
       : L.marker([s.la, s.lo], { icon: L.divIcon({ className: "serv", html: `<span>${cat.e}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false });
     m.on("click", ev => { L.DomEvent.stopPropagation(ev); ficha(s); });
     m.addTo(capaServ);
-    if (++n >= 400) break;
   }
+  const en = l => l.filter(s => vista.contains([s.la, s.lo])).length;
+  $("aviso-tope").hidden = ver.length === todos.length;
+  if (ver.length < todos.length) $("aviso-tope").textContent = `Se ven ${en(ver)} de ${en(todos)} servicios: amplía el mapa para verlos todos`;
 }
 async function abrirRuta(id, apilar = true) {
   let r = null;
   try { r = await (await caches.open(CACHE_RUTAS)).match(claveDatos(id)); } catch (e) {}
   if (!r) { alert("Los datos de esta ruta ya no están en el móvil (el navegador los ha borrado). Vuelve a añadirla."); const m = meta(); delete m.rutas[id]; guardarMeta(m); pintarLista(); return; }
-  Rt = await r.json(); rutaId = id; MODO = "ruta"; LG = null;
+  const R = await r.json(), estilo = await estiloRuta(R.pts);
+  Rt = R; rutaId = id; MODO = "ruta"; LG = null;
+  ponerEstilo(estilo);
   situarServicios(Rt); SERV = Rt.serv;
   paso = horasDePaso(Rt);
   if (apilar) history.pushState({ ruta: id }, "", "#" + encodeURIComponent(id));
@@ -641,6 +692,20 @@ async function bajarTeselas(urls, progreso, cache = CACHE_TESELAS) {
 }
 // mapa básico de una ruta que no está en VenB móvil: franja estrecha (z11–12 a 2 km, z13 a 1 km, z14 a 400 m)
 const CACHE_MAPA_RUTA = "heyodin-mapa-ruta-", FRANJA_MAPA = { 11: 2000, 12: 2000, 13: 1000, 14: 400 }, MAX_TESELAS_RUTA = 1500;
+async function estiloRuta(pts) {             // estilo del mapa guardado de una ruta: el más frecuente en 5 puntos (z13)
+  let mejor = IGN_BASE, max = 0;
+  if (!SEGURA) return mejor;
+  for (const t of TESELAS) {
+    let n = 0;
+    for (let k = 0; k < 5; k++) {
+      const q = pts[Math.floor(k * (pts.length - 1) / 4)], [x, y] = aTesela(q[0], q[1], 13);
+      try { if (await caches.match(urlTesela(t, 13, x, y))) n++; } catch (e) {}
+    }
+    if (n > max) { max = n; mejor = t; }
+  }
+  return mejor;
+}
+function ponerEstilo(t) { if (ESTILO === t) return; ESTILO = t; if (fondo) fondo.redraw(); }
 async function tieneMapaVenB(pts) {          // ¿VenB móvil guardó el mapa de esta ruta? (5 puntos del track, z13)
   if (!SEGURA) return true;
   let si = 0;
@@ -723,6 +788,7 @@ async function abrirLugar(apilar = true) {
   servLugar();
   if (apilar) history.pushState({ lugar: 1 }, "", "#aqui");
   mostrarPantalla("Buscar aquí");
+  ponerEstilo(IGN_BASE);
   prepararMapa();
   if (marca) { mapa.removeLayer(marca); marca = null; }
   const c = LG.gps || LG.areas[LG.areas.length - 1];
