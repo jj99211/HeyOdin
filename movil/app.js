@@ -458,10 +458,9 @@ function pintarServicios() {
   const vista = mapa.getBounds(), b = vista.pad(0.15), z = mapa.getZoom(), chico = z < 13;
   const todos = SERV.filter(s => ELEGIDAS.has(s.c) && b.contains([s.la, s.lo])), ver = repartir(todos, z);
   for (const s of ver) {
-    const cat = OGServ.POR_ID[s.c];
     const m = chico
       ? L.circleMarker([s.la, s.lo], { radius: 5, color: "#fff", weight: 1, fillColor: "#8a4b14", fillOpacity: .9, bubblingMouseEvents: false })
-      : L.marker([s.la, s.lo], { icon: L.divIcon({ className: "serv", html: `<span>${cat.e}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false });
+      : L.marker([s.la, s.lo], { icon: L.divIcon({ className: "serv", html: `<span>${OGServ.icono(s)}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false });
     m.on("click", ev => { L.DomEvent.stopPropagation(ev); ficha(s); });
     m.addTo(capaServ);
   }
@@ -525,7 +524,7 @@ function ficha(s) {
   let desde = null;
   if (marca && marca.sel) desde = marca.sel;
   else if (ultimaPos) desde = { lat: ultimaPos.lat, lon: ultimaPos.lon, origen: "gps" };
-  let h = `<div class="ficha-cab"><span class="ficha-emoji">${cat.e}</span><div><b>${esc(nombreServ(s))}</b><small>${esc(cat.n)}${x.tipo ? " · " + esc(x.tipo) : ""}${x.marca && x.marca !== s.n ? " · " + esc(x.marca) : ""}</small></div></div><ul class="ficha">`;
+  let h = `<div class="ficha-cab"><span class="ficha-emoji">${OGServ.icono(s)}</span><div><b>${esc(nombreServ(s))}</b><small>${esc(cat.n)}${x.tipo ? " · " + esc(x.tipo) : ""}${x.marca && x.marca !== s.n ? " · " + esc(x.marca) : ""}</small></div></div><ul class="ficha">`;
   if (x.h) {
     const est = estadoHorario(s, ahora);
     h += `<li>🕒 ${esc(OGServ.horarioTxt(x.h))}${est ? ` · ahora ${est}` : ""}`;
@@ -557,8 +556,7 @@ function ficha(s) {
 
 // línea de un servicio en las listas (al tocarla se abre su ficha)
 function lineaServ(s, extra) {
-  const cat = OGServ.POR_ID[s.c];
-  return `<li><button type="button" class="linea" data-s="${esc(s.id)}"><span class="ico">${cat.e}</span><span class="txt"><b>${esc(nombreServ(s))}</b> ${extra}${s.x.h ? " " + estadoHorario(s, new Date()) : ""}</span></button></li>`;
+  return `<li><button type="button" class="linea" data-s="${esc(s.id)}"><span class="ico">${OGServ.icono(s)}</span><span class="txt"><b>${esc(nombreServ(s))}</b> ${extra}${s.x.h ? " " + estadoHorario(s, new Date()) : ""}</span></button></li>`;
 }
 function activarLineas(lista) {
   const por = new Map(lista.map(s => [s.id, s]));

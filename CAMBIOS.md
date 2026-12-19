@@ -1,5 +1,11 @@
 # Cambios de HeyOdin
 
+## 1.09 (19/12/2026)
+
+- Iconos según lo que es cada sitio, no solo según su categoría: las iglesias ya no llevan un castillo, y se distinguen, por ejemplo, museos, ruinas, miradores, cascadas, playas, bares, panaderías, comida rápida, áreas de autocaravanas, duchas, centros de salud y bancos. Los merenderos llevan una mesa de picnic y las lavanderías, una lavadora.
+- La ficha dice también qué es: bar, panadería, merendero, centro de salud…
+- En lo descargado con versiones anteriores, parte de los iconos nuevos no aparece hasta volver a descargar los servicios.
+
 ## 1.08 (19/12/2026)
 
 - El mapa ya no mezcla estilos: «Buscar aquí» usa siempre el IGN Base y cada ruta, el de su mapa guardado. Con cobertura, lo que falta del mapa se pide a internet mientras se mira, en lugar de quedar vacío o borroso. Sin cobertura se sigue viendo lo guardado.

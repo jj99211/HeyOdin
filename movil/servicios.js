@@ -61,6 +61,10 @@ const OGServ = (() => {
   }
 
   const VENDE = /food|drink|water|coffee|sweets|snack|bread|milk|ice_cream|bicycle/;      // máquinas expendedoras: comida, bebida y cámaras de bici
+  // Dibujos propios (1.09): no hay emoji de mesa de picnic ni de lavadora. Se usan como un emoji, dentro del HTML.
+  const svg = d => `<svg class="dibujo" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const MESA = svg('<g fill="none" stroke-linecap="round"><path d="M8.5 6 5 20M15.5 6 19 20" stroke="#6b3a12" stroke-width="2.2"/><path d="M2 13.5h20" stroke="#a8652a" stroke-width="2.8"/><path d="M4.5 5.5h15" stroke="#c47a35" stroke-width="3.2"/></g>');
+  const LAVADORA = svg('<rect x="3" y="1.5" width="18" height="21" rx="2" fill="#eef1f4" stroke="#5b6873" stroke-width="1.6"/><path d="M3 7h18" stroke="#5b6873" stroke-width="1.4"/><circle cx="17.5" cy="4.3" r="1.2" fill="#d33"/><path d="M6 4.3h5" stroke="#5b6873" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="14.6" r="5.4" fill="#cfe8f7" stroke="#5b6873" stroke-width="1.6"/><path d="M7.6 15c1.5-1.4 2.9-1.4 4.4 0s2.9 1.4 4.4 0a4.5 4.5 0 0 1-8.8 0z" fill="#3b8fd0"/>');
   // Categorías, en el orden en que se muestran. La primera que encaja se queda con el elemento.
   // g: grupo del menú; def: marcada por defecto.
   const CATS = [
@@ -88,7 +92,7 @@ const OGServ = (() => {
     { id: "farmacia", g: "Salud", n: "Farmacias", e: "💊", def: 1, t: t => t.amenity === "pharmacy" },
     { id: "medico", g: "Salud", n: "Hospitales y centros de salud", e: "🏥", def: 1, t: t => /^(hospital|clinic|doctors)$/.test(t.amenity) },
     { id: "dea", g: "Salud", n: "Desfibriladores", e: "❤️", def: 1, t: t => t.emergency === "defibrillator" },
-    { id: "lavanderia", g: "Servicios", n: "Lavanderías", e: "🧺", def: 1, t: t => t.shop === "laundry" },
+    { id: "lavanderia", g: "Servicios", n: "Lavanderías", e: LAVADORA, def: 1, t: t => t.shop === "laundry" },
     { id: "consigna", g: "Servicios", n: "Consignas de equipaje", e: "🧳", def: 1, t: t => /^(left_luggage|luggage_locker)$/.test(t.amenity) },
     { id: "correos", g: "Servicios", n: "Oficinas de correos", e: "✉️", def: 0, t: t => t.amenity === "post_office" },
     { id: "ayuntamiento", g: "Servicios", n: "Ayuntamientos", e: "🏛️", def: 0, t: t => t.amenity === "townhall" },
@@ -106,6 +110,14 @@ const OGServ = (() => {
     ["natural", { peak: "cima", cave_entrance: "cueva" }], ["waterway", { waterfall: "cascada" }]];
   const CULTO = { christian: "iglesia o ermita", muslim: "mezquita", jewish: "sinagoga" };
   const TIPO_CAT = {
+    camping: t => t.tourism === "caravan_site" ? "área de autocaravanas" : "camping",
+    cafe: t => ({ cafe: "cafetería", bar: "bar", pub: "pub" })[t.amenity],
+    restaurante: t => t.amenity === "fast_food" ? "comida rápida" : "restaurante",
+    tienda: t => ({ supermarket: "supermercado", bakery: "panadería", greengrocer: "frutería" })[t.shop] || "tienda",
+    aseo: t => t.amenity === "shower" ? "ducha" : "aseo",
+    descanso: t => t.tourism === "picnic_site" ? "merendero" : t.highway === "services" ? "área de servicio" : t.highway === "rest_area" ? "área de descanso" : "techado",
+    medico: t => ({ hospital: "hospital", clinic: "centro de salud", doctors: "consulta médica" })[t.amenity],
+    cajero: t => t.amenity === "bank" ? "banco" : "cajero",
     puerto: t => t.mountain_pass === "yes" ? "puerto de montaña" : "collado",
     fuente: t => t.natural === "spring" ? "manantial" : t.man_made === "water_tap" ? "grifo" : "fuente",
     bano: t => t.natural === "beach" ? "playa" : { swimming_pool: "piscina", water_park: "parque acuático", sports_centre: "centro deportivo con piscina" }[t.leisure] || "zona de baño",
@@ -117,6 +129,20 @@ const OGServ = (() => {
     for (const [k, v] of TIPOS) if (Object.hasOwn(v, t[k] || "")) return v[t[k]];
     return t.tourism === "attraction" ? "atracción turística" : "";
   }
+  // Icono de cada tipo (1.09), si no es el de su categoría. Lo descargado antes de la 1.09 no trae el tipo en todas
+  // las categorías: se queda con el icono de la suya. Solo emojis de Unicode 13 o anteriores, por los móviles viejos.
+  const ICONOS = {
+    "iglesia o ermita": "⛪", "mezquita": "🕌", "sinagoga": "🕍", "lugar de culto": "🛐",
+    "monumento": "🗿", "monumento conmemorativo": "🗿", "ruinas": "🏺", "yacimiento arqueológico": "🏺",
+    "museo": "🖼️", "galería de arte": "🖼️", "obra de arte": "🎨", "parque temático": "🎡", "atracción turística": "📸",
+    "mirador": "🔭", "cueva": "🕳️", "cascada": "🏞️",
+    "playa": "🏖️", "parque acuático": "💦", "manantial": "💧",
+    "máquina de comida": "🍫", "máquina con cámaras o recambios de bici": "🔩",
+    "área de autocaravanas": "🚐", "bar": "🍺", "pub": "🍺", "comida rápida": "🍔", "panadería": "🥖", "frutería": "🍎",
+    "ducha": "🚿", "merendero": MESA, "área de servicio": "🛣️", "techado": "☂️",
+    "centro de salud": "🩺", "consulta médica": "🩺", "banco": "🏦",
+  };
+  const icono = s => ICONOS[s.x.tipo] || POR_ID[s.c].e;
   // Categorías añadidas después de la 1.00: lo descargado antes (sin «datos» o con un número menor) no las trae.
   const DATOS = 3, NUEVAS = { patrimonio: 2, naturaleza: 2, puerto: 3, fuente: 3, bano: 3, maquina: 3, aparcabicis: 3, dea: 3, lavanderia: 3, consigna: 3 };
   const nuevasDesde = datos => CATS.filter(c => c.def && (NUEVAS[c.id] || 1) > datos).map(c => c.id);
@@ -357,5 +383,5 @@ const OGServ = (() => {
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.n, s.x.pob || pueblo].filter(Boolean).join(", "));
   }
 
-  return { CATS, POR_ID, GRUPOS, DATOS, faltan, nuevasDesde, propio, ponerPropio, valePropio, completar, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
+  return { CATS, POR_ID, icono, GRUPOS, DATOS, faltan, nuevasDesde, propio, ponerPropio, valePropio, completar, probarPropio, enTrack, enCirculo, abierto, horarioTxt, direccion, googlePunto, googleNombre };
 })();

@@ -117,6 +117,8 @@ dialog .botones { display: flex; gap: 8px; flex-wrap: wrap; }
 #barra-ruta #ver-categorias { font-size: 24px; }
 .serv { display: flex; align-items: center; justify-content: center; background: #fff; border: 2px solid #8a4b14; border-radius: 50%;
         box-shadow: 0 1px 4px rgba(0,0,0,.35); font-size: 16px; line-height: 1; }
+.dibujo { width: 1.2em; height: 1.2em; vertical-align: -.25em; }
+.serv .dibujo { display: block; vertical-align: 0; }
 .lista-serv { list-style: none; padding: 0 !important; }
 .lista-serv li { margin: 0 !important; }
 .linea { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #eee;
