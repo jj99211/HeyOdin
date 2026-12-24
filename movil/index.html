@@ -55,6 +55,13 @@
     <input type="file" id="archivo" accept=".gpx,.json,application/gpx+xml,application/json,application/octet-stream" hidden>
   </section>
 
+  <!-- el cielo de esta noche -->
+  <section class="panel p-cielo">
+    <h2>El cielo</h2>
+    <p class="cielo-intro">Qué estrellas, constelaciones y planetas tienes encima, a qué hora anochece y cuándo sale la Luna. Funciona sin cobertura.</p>
+    <button type="button" class="boton principal grande" id="abrir-cielo"><span aria-hidden="true">✨</span> Ver el cielo</button>
+  </section>
+
   <!-- rutas de VenB móvil (solo lectura) -->
   <section class="panel p-venb" id="venb" hidden>
     <h2><img src="venb.png" alt="" width="28" height="28"> En VenB móvil <span class="cuenta" id="cuenta-venb"></span></h2>
@@ -71,6 +78,7 @@
       <li><b>Toca un servicio</b> (en el mapa o en una lista) para ver su ficha: horario y si está abierto ahora o cuando pases, dirección, distancia, teléfono, web y enlaces a Google Maps y OpenStreetMap.</li>
       <li><b>Sin ruta: 🔎 Buscar aquí.</b> Con cobertura, busca tu posición y descarga los servicios de unos 5 km a la redonda y un mapa del IGN (con más detalle cerca). Toca otro sitio: fuera de los círculos se descarga su zona. <b>⌖</b> vuelve a tu posición. Se guardan las últimas 8 zonas durante 30 días; las más antiguas se borran solas, nunca la de tu posición.</li>
       <li><b>El mapa</b> se mueve y amplía con los dedos. En las rutas es el que VenB móvil guardó; si la ruta no está en VenB móvil, se descarga un mapa básico del IGN en una franja a lo largo del track.</li>
+      <li><b>✨ El cielo.</b> Estrellas, constelaciones, planetas y Luna desde tu posición o, con <b>✨</b> en el mapa, desde el punto elegido (por ejemplo, donde vas a dormir). Arrastra para girar, pellizca para ampliar y toca un astro para saber qué es, hacia dónde mirar y cuándo sale y se pone. Un puño con el brazo estirado son unos 10° de altura. <b>Esta noche</b> dice cuándo anochece, cómo está la Luna y qué planetas se ven. El círculo rojo pone la pantalla en rojo, para no deslumbrarte.</li>
     </ol>
     <p>Tu posición se calcula en el móvil y no se envía a ningún sitio. Para descargar los servicios se envía a OpenStreetMap el track o el punto, sin nada más. Con cobertura, las imágenes del mapa que no estén guardadas se piden al IGN o a OpenTopoMap al verlas.</p>
   </details>
@@ -101,6 +109,7 @@
   <div id="barra-ruta">
     <button type="button" id="volver" aria-label="Volver">←</button>
     <div class="titulo"><b id="ruta-nombre"></b><small id="ruta-datos"></small></div>
+    <button type="button" id="cielo-aqui" aria-label="El cielo desde este punto" title="El cielo desde este punto">✨</button>
     <button type="button" id="ver-categorias" aria-label="Qué buscar" title="Qué buscar">☰</button>
   </div>
   <div id="mapa"></div>
@@ -116,6 +125,39 @@
     <button type="button" id="cerrar-resultado" aria-label="Cerrar">✕</button>
     <div id="resultado-cuerpo"></div>
   </section>
+</main>
+
+<!-- ---------- el cielo (cielo.js) -->
+<main id="pantalla-cielo" hidden>
+  <div id="cielo-barra">
+    <button type="button" id="cielo-volver" aria-label="Volver">←</button>
+    <div class="titulo"><b>El cielo</b><small id="cielo-datos" aria-live="polite"></small></div>
+    <button type="button" id="cielo-gps" aria-label="Usar mi posición" title="Usar mi posición">⌖</button>
+    <button type="button" id="cielo-buscar" aria-label="Buscar un astro" title="Buscar un astro">🔍</button>
+    <button type="button" id="cielo-rojo" aria-label="Luz roja, para no deslumbrarte" title="Luz roja, para no deslumbrarte" aria-pressed="false"><i></i></button>
+  </div>
+  <div id="cielo-centro">
+    <canvas id="cielo-lienzo" role="img" aria-label="Mapa del cielo. Usa la lupa para buscar un astro por su nombre."></canvas>
+    <p id="cielo-aviso" hidden><span id="cielo-aviso-txt"></span></p>
+    <section id="cielo-ficha" class="cielo-panel" hidden aria-live="polite">
+      <button type="button" class="cerrar" id="cielo-ficha-cerrar" aria-label="Cerrar">✕</button><div id="cielo-ficha-cuerpo"></div>
+    </section>
+    <section id="cielo-noche" class="cielo-panel" hidden>
+      <button type="button" class="cerrar" data-cierra aria-label="Cerrar">✕</button><div id="cielo-noche-cuerpo"></div>
+    </section>
+    <section id="cielo-buscador" class="cielo-panel" hidden>
+      <button type="button" class="cerrar" data-cierra aria-label="Cerrar">✕</button>
+      <label>Buscar <input type="search" id="cielo-texto" placeholder="Júpiter, Orión, Estrella Polar…" autocomplete="off" spellcheck="false"></label>
+      <ul id="cielo-lista"></ul>
+    </section>
+  </div>
+  <div id="cielo-pie">
+    <button type="button" class="boton" id="cielo-menos" aria-label="Una hora antes">−1 h</button>
+    <input type="datetime-local" id="cielo-hora" aria-label="Fecha y hora">
+    <button type="button" class="boton" id="cielo-mas" aria-label="Una hora después">+1 h</button>
+    <button type="button" class="boton" id="cielo-ahora">Ahora</button>
+    <button type="button" class="boton" id="cielo-esta-noche">Esta noche</button>
+  </div>
 </main>
 
 <!-- ---------- añadir una ruta -->
@@ -152,6 +194,7 @@
     <li>Servicios: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL), por medio de Overpass.</li>
     <li>Mapas: Instituto Geográfico Nacional (IGN Base, CC BY 4.0) y los que guarda VenB móvil (IGN, OpenTopoMap).</li>
     <li>Mapa base: Natural Earth (dominio público) y GeoNames (CC BY 4.0).</li>
+    <li>El cielo: catálogo de estrellas brillantes de Yale (Hoffleit y Warren, 1991), constelaciones y Vía Láctea de d3-celestial (© Olaf Frohn, BSD 3-Clause) y Astronomy Engine (© Don Cross, MIT).</li>
     <li>Leaflet (BSD 2-Clause).</li>
   </ul>
   <p class="legal">HeyOdin © José A. Jiménez (<a href="https://www.vivirenbici.es" target="_blank" rel="noopener">vivirenbici.es</a>) · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Información orientativa: HeyOdin no garantiza que un servicio exista, esté abierto o tenga plazas.</p>
@@ -164,6 +207,7 @@
 <script src="leaflet.js"></script>
 <script src="instalar.js" data-nombre="HeyOdin" data-icono="icono-180.png" data-donde="instalar-sitio"></script>
 <script src="servicios.js"></script>
+<script src="cielo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

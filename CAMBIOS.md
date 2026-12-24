@@ -1,5 +1,12 @@
 # Cambios de HeyOdin
 
+## 1.10 (24/12/2026)
+
+- **El cielo**, pantalla nueva que funciona sin cobertura: estrellas visibles a simple vista, constelaciones con su nombre en español, Vía Láctea, Luna con su fase y planetas, desde tu posición o desde el punto elegido en el mapa (✨).
+- Al tocar un astro: qué es, hacia dónde mirar, a qué altura y cuándo sale, está más alto y se pone. También se puede buscar por su nombre.
+- «Esta noche»: puesta y salida del Sol, noche cerrada, Luna y planetas que se ven. Se puede cambiar la fecha y la hora.
+- Luz roja, para no deslumbrarte.
+
 ## 1.09 (19/12/2026)
 
 - Iconos según lo que es cada sitio, no solo según su categoría: las iglesias ya no llevan un castillo, y se distinguen, por ejemplo, museos, ruinas, miradores, cascadas, playas, bares, panaderías, comida rápida, áreas de autocaravanas, duchas, centros de salud y bancos. Los merenderos llevan una mesa de picnic y las lavanderías, una lavadora.

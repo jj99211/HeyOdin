@@ -866,6 +866,13 @@ $("servidor-guardar").onclick = async () => {
 $("abrir-creditos").onclick = () => $("dlg-creditos").showModal();
 $("creditos-cerrar").onclick = () => $("dlg-creditos").close();
 
+// ---------- el cielo (cielo.js): desde la portada, en tu posición; desde el mapa, en el punto elegido o en el centro del mapa
+$("abrir-cielo").onclick = () => Cielo.abrir();
+$("cielo-aqui").onclick = () => {
+  const c = marca ? marca.sel : mapa.getCenter();
+  Cielo.abrir({ lat: c.lat, lon: marca ? c.lon : c.lng, txt: marca ? (marca.sel.origen === "gps" ? "Tu posición" : "Punto elegido") : "Centro del mapa" });
+};
+
 // ---------- arranque
 $("version").textContent = VERSION_APP.startsWith("__") ? "" : VERSION_APP;
 $("creditos-version").textContent = $("cabecera-version").textContent = $("version").textContent;
@@ -884,5 +891,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 pintarLista().then(() => {
   const id = decodeURIComponent(location.hash.slice(1));
   if (id && meta().rutas[id]) { history.replaceState(null, "", location.pathname); abrirRuta(id); }
+  else if (id === "cielo") { history.replaceState(null, "", location.pathname); Cielo.abrir(); }
   else if (id === "aqui" && meta().lugar) { history.replaceState(null, "", location.pathname); abrirLugar(); }
 });
