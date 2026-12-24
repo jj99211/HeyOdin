@@ -78,7 +78,7 @@
       <li><b>Toca un servicio</b> (en el mapa o en una lista) para ver su ficha: horario y si está abierto ahora o cuando pases, dirección, distancia, teléfono, web y enlaces a Google Maps y OpenStreetMap.</li>
       <li><b>Sin ruta: 🔎 Buscar aquí.</b> Con cobertura, busca tu posición y descarga los servicios de unos 5 km a la redonda y un mapa del IGN (con más detalle cerca). Toca otro sitio: fuera de los círculos se descarga su zona. <b>⌖</b> vuelve a tu posición. Se guardan las últimas 8 zonas durante 30 días; las más antiguas se borran solas, nunca la de tu posición.</li>
       <li><b>El mapa</b> se mueve y amplía con los dedos. En las rutas es el que VenB móvil guardó; si la ruta no está en VenB móvil, se descarga un mapa básico del IGN en una franja a lo largo del track.</li>
-      <li><b>✨ El cielo.</b> Estrellas, constelaciones, planetas y Luna desde tu posición o, con <b>✨</b> en el mapa, desde el punto elegido (por ejemplo, donde vas a dormir). Arrastra para girar, pellizca para ampliar y toca un astro para saber qué es, hacia dónde mirar y cuándo sale y se pone. Un puño con el brazo estirado son unos 10° de altura. <b>Esta noche</b> dice cuándo anochece, cómo está la Luna y qué planetas se ven. El círculo rojo pone la pantalla en rojo, para no deslumbrarte.</li>
+      <li><b>✨ El cielo.</b> Estrellas, constelaciones, planetas y Luna desde tu posición o, con <b>✨</b> en el mapa, desde el punto elegido (por ejemplo, donde vas a dormir). Apunta al cielo con la parte de atrás del móvil y la pantalla lo sigue; si la brújula no acierta, pulsa <b>Ajustar</b> y arrastra hasta que la Luna o una estrella coincida con la real. Si arrastras sin ajustar, deja de seguir al móvil y lo giras con el dedo (<b>🧭</b> vuelve a apuntar). Pellizca para ampliar y toca un astro para saber qué es, hacia dónde mirar y cuándo sale y se pone. Un puño con el brazo estirado son unos 10° de altura. <b>Esta noche</b> dice cuándo anochece, cómo está la Luna y qué planetas se ven. El círculo rojo pone la pantalla en rojo, para no deslumbrarte.</li>
     </ol>
     <p>Tu posición se calcula en el móvil y no se envía a ningún sitio. Para descargar los servicios se envía a OpenStreetMap el track o el punto, sin nada más. Con cobertura, las imágenes del mapa que no estén guardadas se piden al IGN o a OpenTopoMap al verlas.</p>
   </details>
@@ -132,12 +132,15 @@
   <div id="cielo-barra">
     <button type="button" id="cielo-volver" aria-label="Volver">←</button>
     <div class="titulo"><b>El cielo</b><small id="cielo-datos" aria-live="polite"></small></div>
+    <button type="button" id="cielo-apuntar" aria-label="Que el cielo siga al móvil" title="Que el cielo siga al móvil" aria-pressed="false">🧭</button>
     <button type="button" id="cielo-gps" aria-label="Usar mi posición" title="Usar mi posición">⌖</button>
     <button type="button" id="cielo-buscar" aria-label="Buscar un astro" title="Buscar un astro">🔍</button>
     <button type="button" id="cielo-rojo" aria-label="Luz roja, para no deslumbrarte" title="Luz roja, para no deslumbrarte" aria-pressed="false"><i></i></button>
   </div>
   <div id="cielo-centro">
     <canvas id="cielo-lienzo" role="img" aria-label="Mapa del cielo. Usa la lupa para buscar un astro por su nombre."></canvas>
+    <div id="cielo-guia" hidden><span id="cielo-guia-txt"></span>
+      <button type="button" class="boton" id="cielo-sin-ajuste" hidden>Quitar ajuste</button><button type="button" class="boton" id="cielo-ajustar">Ajustar</button></div>
     <p id="cielo-aviso" hidden><span id="cielo-aviso-txt"></span></p>
     <section id="cielo-ficha" class="cielo-panel" hidden aria-live="polite">
       <button type="button" class="cerrar" id="cielo-ficha-cerrar" aria-label="Cerrar">✕</button><div id="cielo-ficha-cuerpo"></div>

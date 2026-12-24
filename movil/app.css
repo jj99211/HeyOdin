@@ -214,3 +214,8 @@ dialog select { display: block; width: 100%; font: inherit; padding: 8px; border
 #cielo-hora { flex: 1 1 170px; max-width: 230px; min-width: 0; padding: 8px 6px; font: inherit; font-size: 15px; color: #fff; background: #0b0f22; border: 1px solid #4a5390; border-radius: 8px; color-scheme: dark; }
 #cielo-ahora, #cielo-esta-noche { flex: 1 1 40%; max-width: 260px; }
 #pantalla-cielo.rojo::after { content: ""; position: absolute; inset: 0; z-index: 10; background: #f00; mix-blend-mode: multiply; pointer-events: none; }
+#cielo-barra button.activo { background: #e8a33c; border-radius: 8px; }
+#cielo-guia { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; background: rgba(22,27,54,.88); border-radius: 10px; font-size: 15px; }
+#cielo-guia span { flex: 1; }
+#cielo-guia .boton { padding: 7px 10px; font-size: 14px; }
+#cielo-guia:not([hidden]) ~ #cielo-aviso { top: 62px; }

@@ -1,5 +1,11 @@
 # Cambios de HeyOdin
 
+## 1.11 (24/12/2026)
+
+- **El cielo sigue al móvil**: apunta al cielo con la parte de atrás del teléfono y la pantalla enseña lo que tienes delante. Si arrastras con el dedo, deja de seguirlo; 🧭 vuelve a apuntar.
+- «Ajustar»: si la brújula no acierta, se arrastra el cielo hasta que la Luna o una estrella coincida con la real.
+- Al buscar un astro mientras apuntas, una flecha dice hacia dónde mover el móvil.
+
 ## 1.10 (24/12/2026)
 
 - **El cielo**, pantalla nueva que funciona sin cobertura: estrellas visibles a simple vista, constelaciones con su nombre en español, Vía Láctea, Luna con su fase y planetas, desde tu posición o desde el punto elegido en el mapa (✨).

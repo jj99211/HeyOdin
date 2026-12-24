@@ -2,6 +2,8 @@
 // - cielo.json (scripts/cielo_datos.py): catálogo de Yale hasta la magnitud 6,5, constelaciones y Vía Láctea (d3-celestial).
 // - astronomia.js (Astronomy Engine): Sol, Luna, planetas, salidas y puestas. Los dos se cargan al abrir la pantalla.
 // - Vectores horizontales: x = norte, y = oeste, z = cénit (los de Astronomy Engine). Proyección estereográfica.
+// - Apuntar: el cielo sigue al móvil con sus sensores (deviceorientationabsolute; en iPhone, webkitCompassHeading). La inclinación es
+//   buena; el rumbo depende de la brújula, y «Ajustar» lo corrige a mano (desvío) hasta cerrar la pantalla.
 // - Va antes que app.js: su «popstate» para el de la app mientras el cielo está abierto, y el mapa de debajo queda como estaba.
 // HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
 "use strict";
@@ -24,6 +26,8 @@ const Cielo = (() => {
   let lugar = null, obs = null, t = new Date(), enVivo = true, reloj = 0;
   let az = 180, alt = 35, fov = 95;                          // hacia dónde se mira y campo (grados) en el lado corto
   let vE, vEst, vTrazos, vConst, vVL, vOtros, astros = [], solAlt = -90, B = null, S = 1, sel = null, rotulos = [], pedido = 0, anim = 0, nube = null;
+  const anchos = new Map();
+  let apunta = false, mira = null, desvio = 0, ajustando = false, absoluto = false, sinNorte = false, norteIOS = null, desde = 0, textoGuia = 0, vela = null;
 
   // ---------- utilidades
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -83,9 +87,13 @@ const Cielo = (() => {
 
   // ---------- proyección
   function camara() {
+    S = Math.min(W, H) / 4 / Math.tan(fov * G / 4);
+    if (apunta && mira) {                                    // la del móvil, girada en horizontal lo que diga el ajuste
+      const cd = Math.cos(desvio * G), sd = Math.sin(desvio * G), g = v => [v[0] * cd + v[1] * sd, v[1] * cd - v[0] * sd, v[2]];
+      B = { f: g(mira.f), u: g(mira.u) }; B.r = cruz(B.f, B.u); az = azDe(B.f); alt = altDe(B.f); return;
+    }
     const a = az * G, h = alt * G, sa = Math.sin(a), ca = Math.cos(a), sh = Math.sin(h), ch = Math.cos(h);
     B = { f: [ch * ca, -ch * sa, sh], u: [-sh * ca, sh * sa, ch], r: [-sa, -ca, 0] };
-    S = Math.min(W, H) / 4 / Math.tan(fov * G / 4);
   }
   function proy(x, y, z) {
     const f = B.f, u = B.u, r = B.r, c = x * f[0] + y * f[1] + z * f[2];
@@ -108,7 +116,8 @@ const Cielo = (() => {
   const tono = bv => TONOS[Math.max(0, Math.min(7, Math.round((bv + 3) / 2.8)))];
   function rotulo(txt, x, y, { fuente = "12px system-ui, sans-serif", color = "#cdd6e4", centro = false, siempre = false, obj = null } = {}) {
     cx.font = fuente;
-    const an = cx.measureText(txt).width, al = parseInt(fuente.match(/(\d+)px/)[1], 10), x0 = centro ? x - an / 2 : x;
+    const cl = fuente + txt; if (!anchos.has(cl)) anchos.set(cl, cx.measureText(txt).width);
+    const an = anchos.get(cl), al = parseInt(fuente.match(/(\d+)px/)[1], 10), x0 = centro ? x - an / 2 : x;
     const c = [x0 - 3, y - al, x0 + an + 3, y + 4];
     if (!siempre && rotulos.some(r => c[0] < r.c[2] && c[2] > r.c[0] && c[1] < r.c[3] && c[3] > r.c[1])) return;
     rotulos.push({ c, obj });
@@ -131,28 +140,38 @@ const Cielo = (() => {
     cx.restore(); return r;
   }
   function suelo() {
-    const s = Math.sin(alt * G);
-    cx.beginPath();
-    if (Math.abs(s) < .01) cx.rect(0, H / 2 + Math.tan(alt * G) * 2 * S * .5, W, H);
+    const s = Math.sin(alt * G), L = W + H;
+    cx.save(); cx.translate(W / 2, H / 2); cx.rotate(Math.atan2(B.r[2], B.u[2])); cx.beginPath();      // con el cénit hacia arriba
+    if (Math.abs(s) < .01) cx.rect(-L, S * Math.tan(alt * G), 2 * L, L);
     else {                                                  // el horizonte es una circunferencia
-      const y = H / 2 - 2 * S * Math.cos(alt * G) / s, r = 2 * S / Math.abs(s);
-      if (s > 0) cx.rect(0, 0, W, H);
-      cx.moveTo(W / 2 + r, y); cx.arc(W / 2, y, r, 0, 2 * Math.PI);
+      const y = -2 * S * Math.cos(alt * G) / s, r = 2 * S / Math.abs(s);
+      if (s > 0) cx.rect(-L, -L, 2 * L, 2 * L);
+      cx.moveTo(r, y); cx.arc(0, y, r, 0, 2 * Math.PI);
     }
-    cx.fillStyle = "rgba(11,26,22,.86)"; cx.fill("evenodd");
+    cx.fillStyle = "rgba(11,26,22,.86)"; cx.fill("evenodd"); cx.restore();
     cx.strokeStyle = "#5d8f78"; cx.lineWidth = 1.5; cx.beginPath();
     let sube = true;
     for (let a = 0; a <= 360; a += 3) { const p = proy(...vecHor(a, 0)); if (!p) { sube = true; continue; } if (sube) cx.moveTo(p[0], p[1]); else cx.lineTo(p[0], p[1]); sube = false; }
     cx.stroke();
   }
+  // si al apuntar van lentos los dibujos (más de 45 ms de media), menos detalle: primero, menos resolución; después, sin Vía Láctea
+  let calidad = 0, ultimo = 0, suma = 0, veces = 0;
+  function ritmo() {
+    const a = performance.now(), d = a - ultimo; ultimo = a;
+    if (!apunta || !mira || d > 300 || calidad > 1) return;
+    suma += d; if (++veces < 25) return;
+    if (suma / veces > 45) { calidad++; requestAnimationFrame(medir); }
+    suma = veces = 0;
+  }
   function dibujar() {
     pedido = 0;
     if (!abierto || !vEst || !W) return;
+    ritmo();
     camara(); rotulos = [];
     cx.fillStyle = fondoCielo(); cx.fillRect(0, 0, W, H);
     cx.textBaseline = "alphabetic";
     const oscuro = Math.max(0, Math.min(1, (-solAlt - 4) / 12));      // la Vía Láctea solo se ve de noche cerrada
-    if (oscuro) {
+    if (oscuro && calidad < 2) {
       nube = nube || spriteNube();
       const r = S * 3.4 * G;
       for (let i = 0; i < vVL.length / 3; i++) { const p = proyDe(vVL, i); if (!vista(p, r)) continue; cx.globalAlpha = oscuro * (.035 + .035 * D.v[i * 3 + 2]); cx.drawImage(nube, p[0] - r, p[1] - r, 2 * r, 2 * r); }
@@ -204,7 +223,16 @@ const Cielo = (() => {
       const p = proyDe(vConst, i); if (vista(p, 0)) rotulo(c[0].toUpperCase(), p[0], p[1], { fuente: "11px system-ui, sans-serif", color: "#8fb0dd", centro: true, obj: { k: "c", i } });
     }
     if (fov < 80) for (let i = 0; i < OTROS.length; i++) { const p = proyDe(vOtros, i); if (vista(p) && vOtros[i * 3 + 2] > 0) rotulo(OTROS[i][0], p[0] + 11, p[1] + 4, { color: "#a5dccb", obj: { k: "o", i } }); }
+    if (sel && apunta) flecha();
     if (sel && sel.k !== "c") { const p = proy(...vectorDe(sel)); if (vista(p)) { cx.strokeStyle = "#e8a33c"; cx.lineWidth = 2; cx.beginPath(); cx.arc(p[0], p[1], 17, 0, 7); cx.stroke(); } }
+  }
+  function flecha() {                                        // apuntando: hacia dónde mover el móvil para ver lo elegido
+    const v = vectorDe(sel), p = proy(...v); if (vista(p, -15)) return;
+    const x = v[0] * B.r[0] + v[1] * B.r[1] + v[2] * B.r[2], y = -(v[0] * B.u[0] + v[1] * B.u[1] + v[2] * B.u[2]);
+    const g = Math.round(Math.acos(Math.max(-1, Math.min(1, v[0] * B.f[0] + v[1] * B.f[1] + v[2] * B.f[2]))) / G), r = Math.min(W, H) * .3;
+    cx.save(); cx.translate(W / 2, H * .4); cx.rotate(Math.atan2(y, x)); cx.fillStyle = "#e8a33c";
+    cx.beginPath(); cx.moveTo(r, 0); cx.lineTo(r - 30, -17); cx.lineTo(r - 22, 0); cx.lineTo(r - 30, 17); cx.closePath(); cx.fill(); cx.restore();
+    rotulo(`${nombreDe(sel)}, a ${g}°`, W / 2, H * .4 + 5, { fuente: "bold 15px system-ui, sans-serif", color: "#ffd98f", centro: true, siempre: true });
   }
   const pintar = () => { if (!pedido) pedido = requestAnimationFrame(dibujar); };
 
@@ -276,6 +304,7 @@ const Cielo = (() => {
   }
   function elegir(o, ir) { sel = o; ficha(); if (o && ir) mirar(o); pintar(); }
   function mirar(o) {
+    if (apunta) { pintar(); return; }                        // manda el móvil: la flecha dice hacia dónde moverlo
     const v = vectorDe(o), a1 = azDe(v), a0 = az, h0 = alt, f0 = fov, f1 = Math.min(fov, o.k === "c" ? 70 : 60),
       h1 = Math.max(-25, Math.min(88, altDe(v) - f1 * .25));      // algo por encima del centro: abajo está la ficha
     const da = ((a1 - a0 + 540) % 360) - 180, ini = performance.now(), dura = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 600;
@@ -299,7 +328,6 @@ const Cielo = (() => {
   function ponerLugar(l) {
     lugar = l; obs = new A.Observer(l.lat, l.lon, 0);
     if (!l.defecto) try { localStorage.setItem(CLAVE, JSON.stringify({ lat: l.lat, lon: l.lon })); } catch (e) {}
-    $("cielo-aviso").hidden = true;
   }
   function ubicar() {
     if (!navigator.geolocation) { avisar("Este navegador no da la ubicación."); return; }
@@ -354,6 +382,75 @@ const Cielo = (() => {
     if (id === "cielo-buscador") { $("cielo-texto").value = ""; buscar(); }
   }
 
+  // ---------- apuntar con el móvil
+  const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unidad = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  function orientacion(alfa, beta, gama) {                   // ángulos del W3C → hacia dónde mira la trasera del móvil y dónde queda su parte de arriba
+    const [cA, sA, cB, sB, cC, sC] = [alfa, beta, gama].flatMap(x => [Math.cos(x * G), Math.sin(x * G)]);
+    const X = [cA * cC - sA * sB * sC, cC * sA + cA * sB * sC, -cB * sC], Y = [-cB * sA, cA * cB, sB], Z = [cC * sA * sB + cA * sC, sA * sC - cA * cC * sB, cB * cC];
+    const giro = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * G, hor = v => [v[1], -v[0], v[2]];   // este, norte, arriba → norte, oeste, cénit
+    return { f: hor(Z.map(x => -x)), u: hor(X.map((x, i) => Math.sin(giro) * x + Math.cos(giro) * Y[i])) };
+  }
+  function sensor(e) {
+    if (!apunta || e.alpha === null || e.beta === null || e.gamma === null) return;
+    let alfa = e.alpha;
+    const rumbo = e.webkitCompassHeading;
+    if (typeof rumbo === "number" && rumbo >= 0) {           // iPhone: alfa no parte del norte; la brújula vale con el móvil poco levantado
+      if (norteIOS === null || (Math.abs(e.beta) < 50 && Math.abs(e.gamma) < 30)) norteIOS = norm360(360 - rumbo - alfa);
+      alfa += norteIOS;
+    } else if (e.type === "deviceorientationabsolute" || e.absolute) absoluto = true;
+    else {
+      if (absoluto || performance.now() - desde < 1500) return;   // sin brújula: solo si no llega nada mejor
+      if (!sinNorte) { sinNorte = true; avisar("Este móvil no dice dónde está el norte. Pulsa «Ajustar» y arrastra el cielo hasta que coincida con el real."); }
+    }
+    const n = orientacion(alfa, e.beta, e.gamma);
+    if (!mira) { mira = n; $("cielo-guia").hidden = false; primera(); }
+    else {                                                   // suavizado: quieto, sin temblor; en movimiento, sin retraso
+      const d = Math.hypot(...n.f.map((x, i) => x - mira.f[i]), ...n.u.map((x, i) => x - mira.u[i])) / G, k = Math.min(.6, .07 + d * .05);
+      if (d < .03) return;
+      const f = unidad(mira.f.map((x, i) => x + (n.f[i] - x) * k)), u0 = mira.u.map((x, i) => x + (n.u[i] - x) * k), p = f[0] * u0[0] + f[1] * u0[1] + f[2] * u0[2];
+      mira = { f, u: unidad(u0.map((x, i) => x - p * f[i])) };
+    }
+    pintar();
+    const ahora = performance.now();
+    if (!ajustando && ahora - textoGuia > 250) { textoGuia = ahora; $("cielo-guia-txt").textContent = `${rumboTxt(az)}, ${Math.round(alt)}°`; }
+  }
+  function primera() {
+    try { if (localStorage.getItem(CLAVE + "-apuntar")) return; localStorage.setItem(CLAVE + "-apuntar", "1"); } catch (e) { return; }
+    if (!sinNorte) avisar("Apunta al cielo con la parte de atrás del móvil. Si no coincide con el real, haz un ocho en el aire con él para calibrar la brújula o pulsa «Ajustar».");
+  }
+  // manual: lo ha pedido con el botón (si no hay sensores, se dice). En iPhone hay que llamarla directamente desde un toque
+  async function apuntar(manual) {
+    const E = window.DeviceOrientationEvent;
+    if (!E) { if (manual) avisar("Este aparato no tiene sensores de movimiento: gira el cielo con el dedo."); return; }
+    let negado = false;                                      // iPhone y Chrome reciente piden permiso; aun negado se escucha, por si llegan datos
+    if (E.requestPermission) try { negado = await E.requestPermission() !== "granted"; } catch (e) { negado = true; }
+    if (!abierto || apunta) return;
+    apunta = true; mira = null; absoluto = sinNorte = false; norteIOS = null; desde = performance.now(); fov = Math.min(fov, 70);
+    cancelAnimationFrame(anim);
+    for (const t of ["deviceorientationabsolute", "deviceorientation"]) window.addEventListener(t, sensor);
+    marcarApuntar(); despierta();
+    setTimeout(() => { if (apunta && !mira) {
+      soltar();
+      if (negado && (manual || matchMedia("(pointer: coarse)").matches)) avisar("El cielo no puede seguir al móvil: falta el permiso de los sensores de movimiento. Actívalo en los ajustes del navegador para esta web (en Chrome, Configuración de sitios → Sensores de movimiento) y pulsa 🧭.");
+      else if (manual) avisar("No llegan datos de los sensores de movimiento: gira el cielo con el dedo.");
+    } }, 3000);
+  }
+  function soltar() {
+    if (!apunta) return;
+    apunta = false; mira = null; alt = Math.max(-25, Math.min(90, alt)); ajustar(false);
+    for (const t of ["deviceorientationabsolute", "deviceorientation"]) window.removeEventListener(t, sensor);
+    if (vela) { vela.release().catch(() => {}); vela = null; }
+    $("cielo-guia").hidden = true; marcarApuntar(); pintar();
+  }
+  const marcarApuntar = () => { $("cielo-apuntar").classList.toggle("activo", apunta); $("cielo-apuntar").setAttribute("aria-pressed", apunta); };
+  async function despierta() { try { const v = await navigator.wakeLock.request("screen"); if (apunta) vela = v; else v.release(); } catch (e) {} }     // que no se apague la pantalla
+  function ajustar(si) {
+    ajustando = si; textoGuia = 0;
+    if (si) { panel(null); elegir(null); $("cielo-guia-txt").textContent = "Arrastra el cielo hasta que la Luna o una estrella coincida con la real"; }
+    $("cielo-ajustar").textContent = si ? "Hecho" : "Ajustar"; $("cielo-sin-ajuste").hidden = !si;
+  }
+
   // ---------- gestos: arrastrar, pellizcar y tocar
   function gestos() {
     const P = new Map(); let movido = 0, sep = 0;
@@ -365,6 +462,12 @@ const Cielo = (() => {
       if (P.size === 2) { const [p, q] = [...P.values()], s = Math.hypot(p[0] - q[0], p[1] - q[1]); if (sep && s > 10) zoom(sep / s); sep = s; }
       movido += Math.abs(dx) + Math.abs(dy);
       if (movido < 6) return;
+      if (apunta && mira) {
+        if (P.size > 1) return;                              // con dos dedos, solo ampliar
+        if (ajustando) { desvio = norm360(desvio - dx / (S * G) / Math.max(.3, Math.cos(alt * G))); pintar(); return; }
+        if (movido < 30) return;
+        soltar(); avisar("El cielo ya no sigue al móvil. Pulsa 🧭 para volver a apuntar.");
+      }
       const g = 1 / (S * G * P.size);
       az = norm360(az - dx * g / Math.max(.2, Math.cos(alt * G))); alt = Math.max(-25, Math.min(90, alt + dy * g)); pintar();
     });
@@ -374,7 +477,7 @@ const Cielo = (() => {
   }
   function medir() {
     if (!abierto) return;
-    const r = cv.getBoundingClientRect(), d = Math.min(2.5, devicePixelRatio || 1);
+    const r = cv.getBoundingClientRect(), d = Math.min(calidad ? 1.25 : 2.5, devicePixelRatio || 1);
     W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0); pintar();
   }
 
@@ -391,6 +494,10 @@ const Cielo = (() => {
     $("cielo-aviso").onclick = () => { $("cielo-aviso").hidden = true; };
     $("cielo-texto").oninput = buscar;
     $("cielo-gps").onclick = ubicar;
+    $("cielo-apuntar").onclick = () => { if (apunta) soltar(); else apuntar(true); };
+    $("cielo-ajustar").onclick = () => ajustar(!ajustando);
+    $("cielo-sin-ajuste").onclick = () => { desvio = 0; pintar(); };
+    document.addEventListener("visibilitychange", () => { if (apunta && !document.hidden) despierta(); });
     $("cielo-ahora").onclick = () => ponerHora(new Date(), true);
     $("cielo-menos").onclick = () => ponerHora(new Date(+t - HORA));
     $("cielo-mas").onclick = () => ponerHora(new Date(+t + HORA));
@@ -405,6 +512,7 @@ const Cielo = (() => {
     preparar(); abierto = true;
     $("pantalla-cielo").hidden = false; for (const e of debajo()) e.inert = true;
     const tema = document.querySelector('meta[name="theme-color"]'); colorTema = tema.content; tema.content = "#05080f";
+    desvio = 0; apuntar(false);                              // antes de cualquier espera: el iPhone solo da el permiso dentro del toque
     if (apilar) history.pushState({ cielo: 1 }, "", "#cielo");
     $("cielo-datos").textContent = "Cargando las estrellas…";
     try { await cargar(); } catch (e) { if (abierto) avisar(`No se ha podido abrir el cielo (${e.message}). Prueba otra vez con cobertura.`); return; }
@@ -412,13 +520,12 @@ const Cielo = (() => {
     let g = null; try { g = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) {}
     const hayG = g && isFinite(g.lat) && isFinite(g.lon) && g.lat !== null && g.lon !== null;
     ponerLugar(punto || (hayG ? { lat: g.lat, lon: g.lon, txt: "Último lugar" } : { lat: 40.2, lon: -3.7, txt: "Centro de España", defecto: true }));
-    if (lugar.defecto) avisar("Este es el cielo del centro de España. Pulsa ⌖ para ver el de tu posición.");
     sel = null; panel(null); ficha(); medir(); ponerHora(new Date(), true);
     clearInterval(reloj); reloj = setInterval(() => { if (enVivo && !document.hidden && document.activeElement !== $("cielo-hora")) { t = new Date(); calcular(); cabecera(); pintar(); } }, 20000);
     if (!punto) ubicar();
   }
   function cerrar() {
-    abierto = false; clearInterval(reloj); cancelAnimationFrame(anim);
+    soltar(); abierto = false; clearInterval(reloj); cancelAnimationFrame(anim);
     $("pantalla-cielo").hidden = true; for (const e of debajo()) e.inert = false;
     document.querySelector('meta[name="theme-color"]').content = colorTema;
   }
@@ -426,5 +533,5 @@ const Cielo = (() => {
     if (e.state && e.state.cielo) { e.stopImmediatePropagation(); abrir(null, false); }
     else if (abierto) { e.stopImmediatePropagation(); cerrar(); }
   });
-  return { abrir, estado: () => ({ az, alt, fov, sel, t, lugar, solAlt, astros, abierto }) };
+  return { abrir, estado: () => ({ az, alt, fov, sel, t, lugar, solAlt, astros, abierto, apunta, desvio, calidad }) };
 })();
