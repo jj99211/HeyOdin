@@ -1,5 +1,14 @@
 # Cambios de HeyOdin
 
+## 1.12 (27/12/2026)
+
+- **El tiempo**, en la tarjeta «El cielo»: temperatura, nubes, precipitación y viento de las próximas 24 horas donde estás, con la hora del amanecer y del anochecer, en una gráfica por horas.
+- **Mapa comarcal** de unos 40 km a la redonda con las nubes, la lluvia y el viento, que cambia al mover la barra de las horas o al pulsar ▶.
+- La última previsión queda guardada para verla sin cobertura. Los datos son de Open-Meteo, que recibe la posición redondeada a 1 km y solo si pides el tiempo.
+- La tarjeta «El cielo» pasa delante de «Mis rutas en HeyOdin».
+- **Aviso de versión nueva**: si sale una mientras tienes la aplicación abierta, una franja permite actualizar en el momento o dejarlo para luego. Nunca se recarga sola.
+- Al cambiar de una ruta a otra con distinto mapa, ya no se piden imágenes de un nivel que no existe.
+
 ## 1.11 (24/12/2026)
 
 - **El cielo sigue al móvil**: apunta al cielo con la parte de atrás del teléfono y la pantalla enseña lo que tienes delante. Si arrastras con el dedo, deja de seguirlo; 🧭 vuelve a apuntar.

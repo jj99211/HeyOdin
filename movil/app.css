@@ -219,3 +219,44 @@ dialog select { display: block; width: 100%; font: inherit; padding: 8px; border
 #cielo-guia span { flex: 1; }
 #cielo-guia .boton { padding: 7px 10px; font-size: 14px; }
 #cielo-guia:not([hidden]) ~ #cielo-aviso { top: 62px; }
+
+/* 1.12: el tiempo (tiempo.js), en la tarjeta «El cielo» */
+body:has(#pantalla-cielo:not([hidden])) #version-nueva { display: none; }      /* de noche no deslumbra */
+#tiempo { margin-top: 14px; }
+#tiempo h3 { margin: 0; font-size: 18px; }
+#tiempo p { margin: 4px 0; }
+#tiempo-lugar { font-size: 13px; color: #555; }
+#tiempo-luz { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+#tiempo-luz small { color: #555; }
+.ti-mando { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+#tiempo-anima { flex: none; justify-content: center; width: 46px; height: 44px; padding: 0; }
+#tiempo-barra { flex: 1; min-width: 0; height: 32px; accent-color: #2a2f5e; }
+#tiempo-hora { flex: none; width: 104px; white-space: nowrap; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
+#tiempo-ahora { display: flex; align-items: center; gap: 10px; min-height: 104px; }
+.ti-ico { flex: none; width: 40px; text-align: center; font-size: 34px; line-height: 1; }
+.ti-grados { flex: none; min-width: 50px; font-size: 30px; }
+#tiempo-ahora ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+#tiempo-grafica { margin: 8px 0; background: #fff; border: 1px solid #c3c9d1; border-radius: 10px; overflow: hidden; touch-action: pan-y; cursor: pointer; }
+#tiempo-grafica svg { display: block; font-size: 11px; fill: #52514e; }
+#tiempo-grafica text { stroke: #fff; stroke-width: 3px; stroke-opacity: .75; paint-order: stroke; user-select: none; -webkit-user-select: none; }
+.g-tit { font-weight: 600; }
+.g-num { font-weight: 700; fill: #222; }
+.g-noche { fill: #2a2f5e; fill-opacity: .1; }
+.g-sol { stroke: #b9791a; stroke-width: 1; stroke-dasharray: 3 3; }
+.g-temp { fill: none; stroke: #c2571a; stroke-width: 2; stroke-linejoin: round; }
+.g-punto { fill: #c2571a; stroke: #fff; stroke-width: 1.5; }
+.g-nubes { fill: #8b939d; fill-opacity: .75; }
+.g-lluvia { fill: #2a78d6; }
+.g-eje { stroke: #c3c9d1; }
+#g-cursor line { stroke: #2a2f5e; stroke-width: 1.5; }
+#g-cursor circle { fill: #2a2f5e; stroke: #fff; stroke-width: 2; }
+#tiempo-mapa { width: 100%; max-width: 460px; aspect-ratio: 1; margin: 0 auto; border: 1px solid #c3c9d1; border-radius: 10px; background: #cfe2ec; z-index: 0; }
+#tiempo-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 410; pointer-events: none; }
+#tiempo .ti-leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 6px 0; font-size: 13px; color: #444; }
+.ti-leyenda i { display: inline-block; width: 22px; height: 10px; margin-right: 5px; border-radius: 3px; }
+.ti-tabla { font-size: 14px; }
+.ti-tabla summary { padding: 6px 0; cursor: pointer; }
+#tiempo-tabla table { width: 100%; border-collapse: collapse; background: #fff; font-variant-numeric: tabular-nums; }
+#tiempo-tabla th, #tiempo-tabla td { padding: 4px 5px; border-bottom: 1px solid #dde3e6; text-align: left; }
+#tiempo .ti-fuente { font-size: 12px; color: #555; }
+#tiempo-pedir { margin-top: 10px; font-size: 17px; padding: 11px; }

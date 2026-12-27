@@ -345,6 +345,15 @@ function teselaDeRed(el, estilo, c) {
   });
 }
 const Fondo = L.GridLayer.extend({
+  // el redraw() de Leaflet no redondea el zoom: con zoomSnap 0.25 pedía imágenes de un nivel que no existe (10,5). Igual en DragonFly
+  redraw() {
+    if (!this._map) return this;
+    this._removeAllTiles();
+    const z = this._clampZoom(Math.round(this._map.getZoom()));
+    if (z !== this._tileZoom) { this._tileZoom = z; this._updateLevels(); }
+    this._update();
+    return this;
+  },
   createTile(c, hecho) {
     const el = document.createElement("div"), estilo = ESTILO;
     el.className = "tesela"; el.dataset.ok = "0";
@@ -879,7 +888,11 @@ $("creditos-version").textContent = $("cabecera-version").textContent = $("versi
 $("nueva-franja").innerHTML = FRANJAS.map(f => `<option value="${f}">${distTxt(f)}</option>`).join("");
 pintarCategorias($("categorias"));
 cambioSeleccion();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// para actualizar.js, que registra sw.js y avisa si hay versión nueva: no recargar durante una descarga ni con el cielo abierto, y volver a la misma pantalla
+window.ACTUALIZAR = {
+  ocupada: () => ocupado || $("actualizar").disabled || Cielo.estado().abierto,       // las ventanas abiertas las mira actualizar.js
+  destino: () => $("pantalla-ruta").hidden ? "" : MODO === "lugar" ? (meta().lugar ? "#aqui" : "") : rutaId ? "#" + encodeURIComponent(rutaId) : "",
+};
 // contador anónimo (1.02, como VenB móvil): una «instalación» la primera vez que se abre en este navegador y una apertura cada vez;
 // no se envía nada del móvil ni de quien la usa, y no se espera respuesta
 (function () {

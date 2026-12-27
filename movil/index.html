@@ -47,19 +47,41 @@
     <p class="suave">Descarga los servicios de OpenStreetMap y un mapa del IGN de unos 5 km a tu alrededor, con más detalle cerca del punto (hace falta cobertura; después funciona sin ella).</p>
   </section>
 
+  <!-- el cielo: estrellas (cielo.js) y tiempo (tiempo.js) -->
+  <section class="panel p-cielo">
+    <h2>El cielo</h2>
+    <p class="cielo-intro">Qué estrellas, constelaciones y planetas tienes encima, también sin cobertura, y el tiempo de las próximas horas.</p>
+    <button type="button" class="boton principal grande" id="abrir-cielo"><span aria-hidden="true">✨</span> Ver el cielo</button>
+    <div id="tiempo">
+      <div id="tiempo-caja" hidden>
+        <h3>El tiempo</h3>
+        <p id="tiempo-lugar"></p>
+        <p id="tiempo-luz"></p>
+        <div class="ti-mando">
+          <button type="button" class="boton principal" id="tiempo-anima" aria-label="Ver pasar las horas">▶</button>
+          <input type="range" id="tiempo-barra" min="0" max="24" step="1" value="0" aria-label="Hora de la previsión">
+          <b id="tiempo-hora"></b>
+        </div>
+        <div id="tiempo-ahora"></div>
+        <div id="tiempo-grafica"></div>
+        <div id="tiempo-mapa-caja">
+          <div id="tiempo-mapa" role="img" aria-label="Mapa de unos 40 km a la redonda con nubes, precipitación y viento a la hora elegida"></div>
+          <p class="ti-leyenda"><span><i style="background:#9aa2ab"></i>Nubes</span><span><i style="background:linear-gradient(90deg,#86b6ef,#2a78d6,#0d366b)"></i>Precipitación, de débil a fuerte</span><span>→ Viento (km/h)</span></p>
+        </div>
+        <details class="ti-tabla"><summary>Ver los datos en una tabla</summary><div id="tiempo-tabla"></div></details>
+        <p class="ti-fuente">Previsión orientativa de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Los avisos oficiales, en <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos" target="_blank" rel="noopener">AEMET</a>.</p>
+      </div>
+      <p id="tiempo-estado" class="aviso" role="status" hidden></p>
+      <button type="button" class="boton grande" id="tiempo-pedir">🌦️ Ver el tiempo donde estoy</button>
+    </div>
+  </section>
+
   <!-- rutas guardadas en la aplicación -->
   <section class="panel p-rutas">
     <h2>Mis rutas en HeyOdin <span class="cuenta" id="cuenta-rutas"></span></h2>
     <div id="lista" aria-live="polite"></div>
     <label class="boton principal grande" for="archivo"><span aria-hidden="true">＋</span> Añadir una ruta</label>
     <input type="file" id="archivo" accept=".gpx,.json,application/gpx+xml,application/json,application/octet-stream" hidden>
-  </section>
-
-  <!-- el cielo de esta noche -->
-  <section class="panel p-cielo">
-    <h2>El cielo</h2>
-    <p class="cielo-intro">Qué estrellas, constelaciones y planetas tienes encima, a qué hora anochece y cuándo sale la Luna. Funciona sin cobertura.</p>
-    <button type="button" class="boton principal grande" id="abrir-cielo"><span aria-hidden="true">✨</span> Ver el cielo</button>
   </section>
 
   <!-- rutas de VenB móvil (solo lectura) -->
@@ -79,8 +101,9 @@
       <li><b>Sin ruta: 🔎 Buscar aquí.</b> Con cobertura, busca tu posición y descarga los servicios de unos 5 km a la redonda y un mapa del IGN (con más detalle cerca). Toca otro sitio: fuera de los círculos se descarga su zona. <b>⌖</b> vuelve a tu posición. Se guardan las últimas 8 zonas durante 30 días; las más antiguas se borran solas, nunca la de tu posición.</li>
       <li><b>El mapa</b> se mueve y amplía con los dedos. En las rutas es el que VenB móvil guardó; si la ruta no está en VenB móvil, se descarga un mapa básico del IGN en una franja a lo largo del track.</li>
       <li><b>✨ El cielo.</b> Estrellas, constelaciones, planetas y Luna desde tu posición o, con <b>✨</b> en el mapa, desde el punto elegido (por ejemplo, donde vas a dormir). Apunta al cielo con la parte de atrás del móvil y la pantalla lo sigue; si la brújula no acierta, pulsa <b>Ajustar</b> y arrastra hasta que la Luna o una estrella coincida con la real. Si arrastras sin ajustar, deja de seguir al móvil y lo giras con el dedo (<b>🧭</b> vuelve a apuntar). Pellizca para ampliar y toca un astro para saber qué es, hacia dónde mirar y cuándo sale y se pone. Un puño con el brazo estirado son unos 10° de altura. <b>Esta noche</b> dice cuándo anochece, cómo está la Luna y qué planetas se ven. El círculo rojo pone la pantalla en rojo, para no deslumbrarte.</li>
+      <li><b>🌦️ El tiempo.</b> En la tarjeta «El cielo», pulsa <b>Ver el tiempo donde estoy</b> (hace falta cobertura). Verás las próximas 24 horas: temperatura, nubes, precipitación, viento, amanecer y anochecer. Mueve la barra, toca la gráfica o pulsa <b>▶</b>: el mapa, de unos 40 km a la redonda, cambia con la hora. La última previsión queda guardada para verla sin cobertura.</li>
     </ol>
-    <p>Tu posición se calcula en el móvil y no se envía a ningún sitio. Para descargar los servicios se envía a OpenStreetMap el track o el punto, sin nada más. Con cobertura, las imágenes del mapa que no estén guardadas se piden al IGN o a OpenTopoMap al verlas.</p>
+    <p><b>Privacidad.</b> Tu posición se calcula en el móvil y el autor no la recibe. Para descargar los servicios se envía a OpenStreetMap el track o el punto, sin nada más. Si pides el tiempo, se envía a Open-Meteo tu posición redondeada a 1 km; desde entonces, la previsión se actualiza sola al abrir la portada. Con cobertura, las imágenes del mapa que no estén guardadas se piden al IGN o a OpenTopoMap al verlas.</p>
   </details>
   <details class="ayuda" id="servidor-caja">
     <summary>Servidor de OpenStreetMap</summary>
@@ -198,6 +221,7 @@
     <li>Mapas: Instituto Geográfico Nacional (IGN Base, CC BY 4.0) y los que guarda VenB móvil (IGN, OpenTopoMap).</li>
     <li>Mapa base: Natural Earth (dominio público) y GeoNames (CC BY 4.0).</li>
     <li>El cielo: catálogo de estrellas brillantes de Yale (Hoffleit y Warren, 1991), constelaciones y Vía Láctea de d3-celestial (© Olaf Frohn, BSD 3-Clause) y Astronomy Engine (© Don Cross, MIT).</li>
+    <li>El tiempo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</li>
     <li>Leaflet (BSD 2-Clause).</li>
   </ul>
   <p class="legal">HeyOdin © José A. Jiménez (<a href="https://www.vivirenbici.es" target="_blank" rel="noopener">vivirenbici.es</a>) · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Información orientativa: HeyOdin no garantiza que un servicio exista, esté abierto o tenga plazas.</p>
@@ -211,6 +235,8 @@
 <script src="instalar.js" data-nombre="HeyOdin" data-icono="icono-180.png" data-donde="instalar-sitio"></script>
 <script src="servicios.js"></script>
 <script src="cielo.js"></script>
+<script src="actualizar.js" data-nombre="HeyOdin" data-color="#123f3a"></script>
 <script src="app.js"></script>
+<script src="tiempo.js"></script>
 </body>
 </html>
