@@ -224,6 +224,9 @@ dialog select { display: block; width: 100%; font: inherit; padding: 8px; border
 body:has(#pantalla-cielo:not([hidden])) #version-nueva { display: none; }      /* de noche no deslumbra */
 #tiempo { margin-top: 14px; }
 #tiempo h3 { margin: 0; font-size: 18px; }
+.ti-cab { display: flex; align-items: center; justify-content: space-between; }
+.ti-cab .boton { padding: 6px 10px; font-size: 14px; }
+#tiempo-cerrar { margin-top: 8px; font-size: 17px; padding: 11px; }
 #tiempo p { margin: 4px 0; }
 #tiempo-lugar { font-size: 13px; color: #555; }
 #tiempo-luz { display: flex; flex-wrap: wrap; gap: 2px 18px; }
@@ -254,6 +257,7 @@ body:has(#pantalla-cielo:not([hidden])) #version-nueva { display: none; }      /
 #tiempo-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 410; pointer-events: none; }
 #tiempo .ti-leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 6px 0; font-size: 13px; color: #444; }
 .ti-leyenda i { display: inline-block; width: 22px; height: 10px; margin-right: 5px; border-radius: 3px; }
+#tiempo .ti-nota { padding: 14px 10px; text-align: center; font-size: 14px; color: #444; background: #fff; border: 1px dashed #c3c9d1; border-radius: 10px; }
 .ti-tabla { font-size: 14px; }
 .ti-tabla summary { padding: 6px 0; cursor: pointer; }
 #tiempo-tabla table { width: 100%; border-collapse: collapse; background: #fff; font-variant-numeric: tabular-nums; }

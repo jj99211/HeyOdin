@@ -1,5 +1,10 @@
 # Cambios de HeyOdin
 
+## 1.13 (27/12/2026)
+
+- La previsión del tiempo se puede cerrar, con el botón de arriba o el de abajo, y se queda cerrada hasta que vuelvas a pedirla. Mientras está cerrada no se descarga nada ni se envía tu posición.
+- Con mala cobertura, la gráfica del tiempo sale en cuanto llega, sin esperar al mapa, que se carga después. Si una descarga se atasca, se reintenta.
+
 ## 1.12 (27/12/2026)
 
 - **El tiempo**, en la tarjeta «El cielo»: temperatura, nubes, precipitación y viento de las próximas 24 horas donde estás, con la hora del amanecer y del anochecer, en una gráfica por horas.

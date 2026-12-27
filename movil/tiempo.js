@@ -1,9 +1,10 @@
 // HeyOdin, el tiempo en la tarjeta «El cielo»: previsión de las próximas 24 h donde estás y mapa comarcal (40 km a la redonda).
-// - Datos: Open-Meteo (CC BY 4.0, sin clave). Dos consultas: el punto (todo) y una rejilla de 7 × 7 puntos (nubes, lluvia y viento).
+// - Datos: Open-Meteo (CC BY 4.0, sin clave). Dos consultas: el punto (todo) y, después, una rejilla de 7 × 7 puntos (el mapa).
 //   La posición se envía redondeada a 0,01° (1 km). La primera vez se pide con el botón; después, al abrir la portada, se actualiza
 //   sola si ha pasado una hora o te has movido más de 5 km, y solo si el permiso de ubicación ya está dado.
 // - Se guarda la última previsión (localStorage «heyodin-tiempo», 36 h), para verla sin cobertura mientras queden horas.
 // - La lluvia de Open-Meteo es la de la hora anterior: aquí ll[i] es la que cae entre la hora i y la i + 1.
+// - «Cerrar la previsión» pliega la tarjeta y se recuerda («heyodin-tiempo-cerrado»): cerrada, no se actualiza sola.
 // - Va después de app.js: usa $, esc, coma, dist, hhmm e IGN_BASE.
 // HeyOdin © José A. Jiménez (https://www.vivirenbici.es). Licencia CC BY-NC-SA 4.0.
 "use strict";
@@ -14,6 +15,10 @@ const Tiempo = (() => {
   const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
   let P = null, ini = 0, n = 0, h = 0, mapa = null, lienzo = null, base = null, rotulos = null, anda = 0, bajando = false, mano = false, pueblo = "";
 
+  const CERRADO = "heyodin-tiempo-cerrado";
+  let cerrado = false; try { cerrado = !!localStorage.getItem(CERRADO); } catch (e) {}
+  function plegar(si) { cerrado = si; try { si ? localStorage.setItem(CERRADO, "1") : localStorage.removeItem(CERRADO); } catch (e) {} }
+
   // ---------- datos
   const leer = () => { try { const p = JSON.parse(localStorage.getItem(CLAVE)); return p && p.v === 1 ? p : null; } catch (e) { return null; } };
   function rejilla(lat, lon) {                 // de norte a sur y de oeste a este
@@ -22,27 +27,44 @@ const Tiempo = (() => {
       pts.push([lat + (RADIO - f * paso) / 110.54, lon + (c * paso - RADIO) / (111.32 * Math.cos(lat * Math.PI / 180))]);
     return pts;
   }
-  async function pedir(params) {
-    const r = await conTiempo(fetch(API + "?" + new URLSearchParams({ ...params, forecast_hours: GUARDAR + 2, forecast_days: 3, timezone: "auto", timeformat: "unixtime" })), 25000);
-    if (!r.ok) throw new Error(r.status === 429 ? "demasiadas consultas; prueba dentro de un rato" : "el servicio responde " + r.status);
-    return r.json();
+  async function pedir(params) {               // si se atasca, un segundo intento; nunca tras una respuesta de error (429…)
+    const u = API + "?" + new URLSearchParams({ ...params, forecast_hours: GUARDAR + 2, forecast_days: 3, timezone: "auto", timeformat: "unixtime" });
+    const una = async () => { const c = new AbortController(); try { return await conTiempo(fetch(u, { signal: c.signal }).then(async r => [r.status, r.ok ? await r.json() : null]), 12000); } finally { c.abort(); } };
+    const [estado, datos] = await una().catch(una);
+    if (!datos) throw new Error(estado === 429 ? "demasiadas consultas; prueba dentro de un rato" : "el servicio responde " + estado);
+    return datos;
   }
-  async function descargar(lat, lon) {
+  const corre = a => a.slice(1).concat(0), limpia = a => a.map(x => x ?? 0);
+  async function descargar(lat, lon) {         // el punto; el mapa llega después, en completarMapa
     lat = +lat.toFixed(2); lon = +lon.toFixed(2);
-    const g = rejilla(lat, lon), [u, z] = await Promise.all([
-      pedir({ latitude: lat, longitude: lon, daily: "sunrise,sunset",
-              hourly: "temperature_2m,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code" }),
-      pedir({ latitude: g.map(p => p[0].toFixed(3)).join(), longitude: g.map(p => p[1].toFixed(3)).join(), hourly: "precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code" }).catch(() => null),
-    ]);
-    const H = u.hourly, corre = a => a.slice(1).concat(0), limpia = a => a.map(x => x ?? 0);
-    const p = { v: 1, lat, lon, cuando: Date.now(), t: H.time.map(s => s * 1000), te: limpia(H.temperature_2m), ll: corre(limpia(H.precipitation)),
-                pr: corre(limpia(H.precipitation_probability)), nu: limpia(H.cloud_cover), vi: limpia(H.wind_speed_10m), di: limpia(H.wind_direction_10m),
-                ra: limpia(H.wind_gusts_10m), co: limpia(H.weather_code), cs: corre(limpia(H.weather_code)),
-                sale: u.daily.sunrise.map(s => s * 1000), pone: u.daily.sunset.map(s => s * 1000), g: null };
-    // la rejilla solo vale si trae las mismas horas (pueden diferir si cambia la hora entre las dos consultas)
-    if (Array.isArray(z) && z.length === g.length && z[0].hourly.time[0] === H.time[0])
-      p.g = z.map(q => ({ ll: corre(limpia(q.hourly.precipitation)), nu: limpia(q.hourly.cloud_cover), vi: limpia(q.hourly.wind_speed_10m), di: limpia(q.hourly.wind_direction_10m), cs: corre(limpia(q.hourly.weather_code)) }));
-    return p;
+    const u = await pedir({ latitude: lat, longitude: lon, daily: "sunrise,sunset",
+      hourly: "temperature_2m,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code" });
+    const H = u.hourly;
+    return { v: 1, lat, lon, cuando: Date.now(), t: H.time.map(s => s * 1000), te: limpia(H.temperature_2m), ll: corre(limpia(H.precipitation)),
+             pr: corre(limpia(H.precipitation_probability)), nu: limpia(H.cloud_cover), vi: limpia(H.wind_speed_10m), di: limpia(H.wind_direction_10m),
+             ra: limpia(H.wind_gusts_10m), co: limpia(H.weather_code), cs: corre(limpia(H.weather_code)),
+             sale: u.daily.sunrise.map(s => s * 1000), pone: u.daily.sunset.map(s => s * 1000), g: null };
+  }
+  const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(P)); } catch (e) {} };
+  let mapeando = null;                         // previsión cuyo mapa se está descargando
+  const nota = t => { $("tiempo-mapa-nota").textContent = t; $("tiempo-mapa-nota").hidden = !t; };
+  async function completarMapa() {
+    const p = P;
+    if (!p || p.g || mapeando === p || !navigator.onLine) return;
+    mapeando = p; nota("Cargando el mapa…");
+    let fallo = "";
+    try {
+      const g = rejilla(p.lat, p.lon), z = await pedir({ latitude: g.map(q => q[0].toFixed(3)).join(), longitude: g.map(q => q[1].toFixed(3)).join(),
+        hourly: "precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code" });
+      const d = Array.isArray(z) && z.length === g.length ? p.t.indexOf(z[0].hourly.time[0] * 1000) : -1;      // horas de diferencia, si ha cambiado la hora entre las dos consultas
+      if (d < 0) throw new Error("datos incompletos");
+      const pon = a => Array(d).fill(a[0]).concat(a).slice(0, p.t.length);
+      p.g = z.map(({ hourly: q }) => ({ ll: pon(corre(limpia(q.precipitation))), nu: pon(limpia(q.cloud_cover)), vi: pon(limpia(q.wind_speed_10m)), di: pon(limpia(q.wind_direction_10m)), cs: pon(corre(limpia(q.weather_code))) }));
+    } catch (e) { fallo = `No se ha podido cargar el mapa (${e.message}). Pulsa «Actualizar el tiempo» para intentarlo otra vez.`; }
+    if (mapeando === p) mapeando = null;
+    if (P !== p) return;                       // ya hay una previsión más nueva
+    nota(fallo);
+    if (p.g) { guardar(); mostrar(); }
   }
   const posicion = reciente => new Promise((si, no) => {
     if (!navigator.geolocation) return no(new Error("este navegador no da la ubicación"));
@@ -60,10 +82,11 @@ const Tiempo = (() => {
       if (mano || !P || Date.now() - P.cuando > CADUCA || dist(la, lo, P.lat, P.lon) > LEJOS) {
         if (mano) decir("Descargando la previsión…");
         P = await descargar(la, lo); h = 0;
-        try { localStorage.setItem(CLAVE, JSON.stringify(P)); } catch (e) {}
+        nota(""); guardar();
         await buscarPueblo();
       }
       decir(""); mostrar();
+      if (!cerrado) completarMapa();
     } catch (e) {
       if (mano) decir(`No se ha podido actualizar el tiempo (${e.message}).`);
     } finally { bajando = false; }
@@ -275,8 +298,8 @@ const Tiempo = (() => {
 
   // ---------- la tarjeta
   function mostrar() {
-    const ahora = Date.now(), vale = P && (ini = Math.max(0, P.t.filter(t => t <= ahora).length - 1), n = Math.min(HORAS + 1, P.t.length - 1 - ini), n > MIN_HORAS);
-    $("tiempo-caja").hidden = !vale;
+    const ahora = Date.now(), vale = P && (ini = Math.max(0, P.t.filter(t => t <= ahora).length - 1), n = Math.min(HORAS + 1, P.t.length - 1 - ini), n > MIN_HORAS) && !cerrado;
+    $("tiempo-caja").hidden = $("tiempo-cerrar").hidden = !vale;
     $("tiempo-pedir").textContent = vale ? "↻ Actualizar el tiempo" : "🌦️ Ver el tiempo donde estoy";
     if (!vale) { parar(); return; }
     const c = new Date(P.cuando), sale = P.sale.find(t => t > ahora), pone = P.pone.find(t => t > ahora);
@@ -289,11 +312,20 @@ const Tiempo = (() => {
   async function repasar() {                   // al abrir la portada o volver a ella
     if (document.hidden || !P || !ancho0()) return;
     mostrar();
+    if (cerrado) return;
     try { if ((await navigator.permissions.query({ name: "geolocation" })).state === "granted") actualizar(false); } catch (e) {}
   }
   const ancho0 = () => $("tiempo").clientWidth;
 
-  $("tiempo-pedir").onclick = () => actualizar(true);
+  $("tiempo-pedir").onclick = () => {
+    if (!cerrado) return actualizar(true);
+    plegar(false); h = 0; mostrar();             // lo guardado, al momento; se descarga si es antiguo o te has movido
+    actualizar($("tiempo-caja").hidden);
+  };
+  for (const b of document.querySelectorAll("[data-ti-cerrar]")) b.onclick = () => {
+    plegar(true); mano = false; decir(""); mostrar();
+    $("tiempo-pedir").scrollIntoView({ block: "nearest" }); $("tiempo-pedir").focus({ preventScroll: true });
+  };
   $("tiempo-anima").onclick = animar;
   $("tiempo-barra").oninput = e => { parar(); ponerHora(+e.target.value, false); e.target.setAttribute("aria-valuetext", cual(Math.round(h))); };
   const tocar = e => { if (e.type === "pointermove" && !e.buttons) return; parar(); const W = ancho(); ponerHora(Math.round((e.clientX - $("tiempo-grafica").getBoundingClientRect().left - M) / (W - 2 * M) * (n - 1))); };
