@@ -1,4 +1,5 @@
-// HeyOdin, el tiempo en la tarjeta «El cielo»: previsión de las próximas 24 h donde estás y mapa comarcal (40 km a la redonda).
+// HeyOdin, el tiempo en la tarjeta «El cielo»: previsión de las próximas 24 h donde estás, mapa comarcal (40 km a la redonda)
+// y resumen, sin horas, de mañana y pasado mañana.
 // - Datos: Open-Meteo (CC BY 4.0, sin clave). Dos consultas: el punto (todo) y, después, una rejilla de 7 × 7 puntos (el mapa).
 //   La posición se envía redondeada a 0,01° (1 km). La primera vez se pide con el botón; después, al abrir la portada, se actualiza
 //   sola si ha pasado una hora o te has movido más de 5 km, y solo si el permiso de ubicación ya está dado.
@@ -28,7 +29,7 @@ const Tiempo = (() => {
     return pts;
   }
   async function pedir(params) {               // si se atasca, un segundo intento; nunca tras una respuesta de error (429…)
-    const u = API + "?" + new URLSearchParams({ ...params, forecast_hours: GUARDAR + 2, forecast_days: 3, timezone: "auto", timeformat: "unixtime" });
+    const u = API + "?" + new URLSearchParams({ ...params, forecast_hours: GUARDAR + 2, forecast_days: 4, timezone: "auto", timeformat: "unixtime" });
     const una = async () => { const c = new AbortController(); try { return await conTiempo(fetch(u, { signal: c.signal }).then(async r => [r.status, r.ok ? await r.json() : null]), 12000); } finally { c.abort(); } };
     const [estado, datos] = await una().catch(una);
     if (!datos) throw new Error(estado === 429 ? "demasiadas consultas; prueba dentro de un rato" : "el servicio responde " + estado);
@@ -37,13 +38,16 @@ const Tiempo = (() => {
   const corre = a => a.slice(1).concat(0), limpia = a => a.map(x => x ?? 0);
   async function descargar(lat, lon) {         // el punto; el mapa llega después, en completarMapa
     lat = +lat.toFixed(2); lon = +lon.toFixed(2);
-    const u = await pedir({ latitude: lat, longitude: lon, daily: "sunrise,sunset",
+    const u = await pedir({ latitude: lat, longitude: lon, daily: "sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,cloud_cover_mean,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant",
       hourly: "temperature_2m,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code" });
-    const H = u.hourly;
+    const H = u.hourly, D = u.daily;
     return { v: 1, lat, lon, cuando: Date.now(), t: H.time.map(s => s * 1000), te: limpia(H.temperature_2m), ll: corre(limpia(H.precipitation)),
              pr: corre(limpia(H.precipitation_probability)), nu: limpia(H.cloud_cover), vi: limpia(H.wind_speed_10m), di: limpia(H.wind_direction_10m),
              ra: limpia(H.wind_gusts_10m), co: limpia(H.weather_code), cs: corre(limpia(H.weather_code)),
-             sale: u.daily.sunrise.map(s => s * 1000), pone: u.daily.sunset.map(s => s * 1000), g: null };
+             sale: u.daily.sunrise.map(s => s * 1000), pone: u.daily.sunset.map(s => s * 1000), g: null,
+             dias: D.time.map((s, i) => ({ t: (s + 12 * 3600) * 1000, co: D.weather_code[i], hi: D.temperature_2m_max[i], lo: D.temperature_2m_min[i], ll: D.precipitation_sum[i] ?? 0,
+               pr: D.precipitation_probability_max[i] ?? 0, nu: D.cloud_cover_mean[i] ?? 0, vi: D.wind_speed_10m_max[i] ?? 0, ra: D.wind_gusts_10m_max[i] ?? 0, di: D.wind_direction_10m_dominant[i] ?? 0 }))
+               .filter(d => d.hi != null && d.lo != null) };
   }
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(P)); } catch (e) {} };
   let mapeando = null;                         // previsión cuyo mapa se está descargando
@@ -79,7 +83,7 @@ const Tiempo = (() => {
     if (aMano) decir("Buscando tu posición…");
     try {
       const [la, lo] = await posicion(aMano);
-      if (mano || !P || Date.now() - P.cuando > CADUCA || dist(la, lo, P.lat, P.lon) > LEJOS) {
+      if (mano || !P || !P.dias || Date.now() - P.cuando > CADUCA || dist(la, lo, P.lat, P.lon) > LEJOS) {
         if (mano) decir("Descargando la previsión…");
         P = await descargar(la, lo); h = 0;
         nota(""); guardar();
@@ -182,9 +186,28 @@ const Tiempo = (() => {
     g.setAttribute("transform", `translate(${x} 0)`); g.querySelector("circle").setAttribute("cy", grafica.Y(a + (b - a) * (h - i)));
   }
   function tabla() {
-    let s = "<table><thead><tr><th>Hora</th><th>°C</th><th>Nubes</th><th>mm</th><th>Viento</th></tr></thead><tbody>";
+    let s = "<table><thead><tr><th>Hora</th><th>°C</th><th>Nubes</th><th>mm</th><th>Viento (km/h)</th></tr></thead><tbody>";
     for (let i = 0; i < n; i++) { const k = ini + i; s += `<tr><td>${cual(i)}</td><td>${grados(P.te[k])}</td><td>${Math.round(P.nu[k])} %</td><td>${mm(P.ll[k])}</td><td>${Math.round(P.vi[k])} (${rumbo(P.di[k])})</td></tr>`; }
     $("tiempo-tabla").innerHTML = s + "</tbody></table>";
+  }
+
+  // ---------- mañana y pasado mañana: un resumen de cada día (d.t es su mediodía)
+  function queDia(d) {
+    if (d.co >= 95) return ["⛈️", "Tormentas"];
+    if (d.ll >= 0.2) return (d.co >= 71 && d.co <= 77) || d.co === 85 || d.co === 86 ? ["🌨️", "Nieve"] : ["🌧️", d.ll < 2 ? "Lluvia débil" : d.ll < 15 ? "Lluvia" : "Lluvia abundante"];
+    return d.nu < 20 ? ["☀️", "Despejado"] : d.nu < 50 ? ["🌤️", "Poco nuboso"] : d.nu < 85 ? ["🌥️", "Nuboso"] : ["☁️", "Cubierto"];
+  }
+  function siguientes() {
+    const fin = new Date(); fin.setHours(24, 0, 0, 0);
+    const L = (P.dias || []).filter(d => d.t > +fin).slice(0, 2);
+    $("tiempo-dias").hidden = !L.length;
+    $("tiempo-dias").innerHTML = "<h4>Los días siguientes</h4>" + L.map(d => {
+      const f = new Date(d.t), r = relativo(d.t), [ico, txt] = queDia(d);
+      return `<div class="ti-dia"><span class="ti-ico" aria-hidden="true">${ico}</span><div><p><b>${r === "mañana" ? "Mañana, " : ""}${DIAS[f.getDay()]} ${f.getDate()}</b> · ${txt}</p>
+        <p>Mínima <b>${grados(d.lo)}</b>, máxima <b>${grados(d.hi)}</b> · nubes ${Math.round(d.nu)}\u00a0%</p>
+        <p>${d.ll >= 0.1 ? `Precipitación <b>${mm(d.ll)}\u00a0mm</b> en el día` : "Sin precipitación"} · probabilidad\u00a0${Math.round(d.pr)}\u00a0%</p>
+        <p>Viento del ${rumbo(d.di)}, hasta <b>${Math.round(d.vi)}\u00a0km/h</b> · rachas de\u00a0${Math.round(d.ra)}</p></div></div>`;
+    }).join("");
   }
 
   // ---------- mapa comarcal: fondo del IGN (sin cobertura, el mapa base) y, encima, un lienzo con nubes, lluvia y viento
@@ -307,7 +330,7 @@ const Tiempo = (() => {
     const luz = [[sale, "🌅 Amanecer"], [pone, "🌇 Anochecer"]].filter(x => x[0]).sort((a, b) => a[0] - b[0]);
     $("tiempo-luz").innerHTML = luz.map(([t, q]) => `<span>${q} <b>${hhmm(new Date(t))}</b> <small>${relativo(t)}</small></span>`).join("");
     $("tiempo-barra").max = n - 1;
-    grafica(); tabla(); encuadrar(); if (!anda) ponerHora(Math.min(Math.round(h), n - 1));
+    grafica(); tabla(); siguientes(); encuadrar(); if (!anda) ponerHora(Math.min(Math.round(h), n - 1));
   }
   async function repasar() {                   // al abrir la portada o volver a ella
     if (document.hidden || !P || !ancho0()) return;

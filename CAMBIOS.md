@@ -1,5 +1,11 @@
 # Cambios de HeyOdin
 
+## 1.14 (29/12/2026)
+
+- **El tiempo a tres días**: debajo de las próximas 24 horas, un resumen de mañana y de pasado mañana, con la temperatura mínima y máxima, las nubes, la precipitación y el viento.
+- La tabla del tiempo indica la unidad del viento (km/h).
+- En «El cielo», «Esta noche» enseña la noche que viene desde que sale el Sol. Antes, hasta mediodía seguía enseñando la anterior.
+
 ## 1.13 (27/12/2026)
 
 - La previsión del tiempo se puede cerrar, con el botón de arriba o el de abajo, y se queda cerrada hasta que vuelvas a pedirla. Mientras está cerrada no se descarga nada ni se envía tu posición.

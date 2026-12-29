@@ -342,9 +342,15 @@ const Cielo = (() => {
     clearTimeout(quitar); quitar = setTimeout(() => { $("cielo-aviso").hidden = true; }, 9000);
   }
 
-  // ---------- «Esta noche»: de mediodía a mediodía
+  // ---------- «Esta noche»: de mediodía a mediodía. De madrugada, la noche en curso; desde que sale el Sol, la que viene
   function noche() {
-    const m = new Date(t); if (m.getHours() < 12) m.setDate(m.getDate() - 1); m.setHours(12, 0, 0, 0);
+    const m = new Date(t);
+    if (m.getHours() < 12) {
+      const cero = new Date(m); cero.setHours(0, 0, 0, 0);
+      const amanece = suceso("Sun", +1, cero, .5);           // null si no sale antes de mediodía: sigue la noche anterior
+      if (!amanece || m < amanece) m.setDate(m.getDate() - 1);
+    }
+    m.setHours(12, 0, 0, 0);
     const alturaSol = (dir, h, desde) => { const r = A.SearchAltitude("Sun", obs, dir, desde, 1, h); return r ? r.date : null; };
     const ocaso = suceso("Sun", -1, m, 1), orto = suceso("Sun", +1, m, 1), civil = alturaSol(-1, -6, m), cerrada = alturaSol(-1, -18, m), alba = cerrada && alturaSol(+1, -18, cerrada);
     const fila = (a, b) => `<tr><th>${a}</th><td>${b}</td></tr>`, h = d => d ? `${hm(d)} h` : "—";
