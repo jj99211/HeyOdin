@@ -1,5 +1,5 @@
 // HeyOdin, el tiempo en la tarjeta «El cielo»: previsión de las próximas 24 h donde estás, mapa comarcal (40 km a la redonda)
-// y resumen, sin horas, de mañana y pasado mañana.
+// y resumen, sin horas, de los tres días siguientes.
 // - Datos: Open-Meteo (CC BY 4.0, sin clave). Dos consultas: el punto (todo) y, después, una rejilla de 7 × 7 puntos (el mapa).
 //   La posición se envía redondeada a 0,01° (1 km). La primera vez se pide con el botón; después, al abrir la portada, se actualiza
 //   sola si ha pasado una hora o te has movido más de 5 km, y solo si el permiso de ubicación ya está dado.
@@ -191,7 +191,7 @@ const Tiempo = (() => {
     $("tiempo-tabla").innerHTML = s + "</tbody></table>";
   }
 
-  // ---------- mañana y pasado mañana: un resumen de cada día (d.t es su mediodía)
+  // ---------- los tres días siguientes: un resumen de cada día (d.t es su mediodía)
   function queDia(d) {
     if (d.co >= 95) return ["⛈️", "Tormentas"];
     if (d.ll >= 0.2) return (d.co >= 71 && d.co <= 77) || d.co === 85 || d.co === 86 ? ["🌨️", "Nieve"] : ["🌧️", d.ll < 2 ? "Lluvia débil" : d.ll < 15 ? "Lluvia" : "Lluvia abundante"];
@@ -199,7 +199,7 @@ const Tiempo = (() => {
   }
   function siguientes() {
     const fin = new Date(); fin.setHours(24, 0, 0, 0);
-    const L = (P.dias || []).filter(d => d.t > +fin).slice(0, 2);
+    const L = (P.dias || []).filter(d => d.t > +fin).slice(0, 3);
     $("tiempo-dias").hidden = !L.length;
     $("tiempo-dias").innerHTML = "<h4>Los días siguientes</h4>" + L.map(d => {
       const f = new Date(d.t), r = relativo(d.t), [ico, txt] = queDia(d);

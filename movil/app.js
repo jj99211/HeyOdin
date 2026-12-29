@@ -849,7 +849,7 @@ async function puntoLugar(lat, lon, origen, prec) {
 function pintarLugarGuardado(m) {
   const lg = m.lugar;
   $("lugar-guardado").innerHTML = lg && lg.n ? `<div class="estado"><b>Último «Buscar aquí»:</b> ${lg.n} zona${lg.n > 1 ? "s" : ""} de ${coma(RADIO_LUGAR / 1000)} km guardada${lg.n > 1 ? "s" : ""} · la última del ${fecha((lg.consultado || "").slice(0, 10))}</div>
-    <div class="botones"><button type="button" class="boton" id="lugar-abrir">Abrir sin moverme</button>
+    <div class="botones"><button type="button" class="boton" id="lugar-abrir">Abrir el último mapa</button>
       <button type="button" class="boton peligro" id="lugar-borrar">Borrar</button></div>` : "";
   if (lg && lg.n) {
     $("lugar-abrir").onclick = () => abrirLugar();

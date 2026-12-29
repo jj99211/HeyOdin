@@ -1,5 +1,10 @@
 # Cambios de HeyOdin
 
+## 1.15 (29/12/2026)
+
+- El resumen del tiempo llega un día más lejos: los tres días siguientes, además de las próximas 24 horas.
+- El botón «Abrir sin moverme» se llama ahora «Abrir el último mapa».
+
 ## 1.14 (29/12/2026)
 
 - **El tiempo a tres días**: debajo de las próximas 24 horas, un resumen de mañana y de pasado mañana, con la temperatura mínima y máxima, las nubes, la precipitación y el viento.
