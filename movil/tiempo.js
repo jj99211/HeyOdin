@@ -28,9 +28,9 @@ const Tiempo = (() => {
       pts.push([lat + (RADIO - f * paso) / 110.54, lon + (c * paso - RADIO) / (111.32 * Math.cos(lat * Math.PI / 180))]);
     return pts;
   }
-  async function pedir(params) {               // si se atasca, un segundo intento; nunca tras una respuesta de error (429…)
-    const u = API + "?" + new URLSearchParams({ ...params, forecast_hours: GUARDAR + 2, forecast_days: 4, timezone: "auto", timeformat: "unixtime" });
-    const una = async () => { const c = new AbortController(); try { return await conTiempo(fetch(u, { signal: c.signal }).then(async r => [r.status, r.ok ? await r.json() : null]), 12000); } finally { c.abort(); } };
+  async function pedir(params, espera = 12000) {               // si se atasca, un segundo intento; nunca tras una respuesta de error (429…)
+    const u = API + "?" + new URLSearchParams({ forecast_hours: GUARDAR + 2, forecast_days: 4, ...params, timezone: "auto", timeformat: "unixtime" });
+    const una = async () => { const c = new AbortController(); try { return await conTiempo(fetch(u, { signal: c.signal }).then(async r => [r.status, r.ok ? await r.json() : null]), espera); } finally { c.abort(); } };
     const [estado, datos] = await una().catch(una);
     if (!datos) throw new Error(estado === 429 ? "demasiadas consultas; prueba dentro de un rato" : "el servicio responde " + estado);
     return datos;
@@ -106,8 +106,8 @@ const Tiempo = (() => {
 
   // ---------- textos
   const noche = t => { const s = P.sale.filter(x => x <= t).pop() || 0, o = P.pone.filter(x => x <= t).pop() || 0; return s <= o; };
-  function que(ll, nu, co, t) {                // [dibujo, texto]
-    const nieva = (co >= 71 && co <= 77) || co === 85 || co === 86, mejor = noche(t);
+  function que(ll, nu, co, mejor) {            // [dibujo, texto]; mejor: es de noche
+    const nieva = (co >= 71 && co <= 77) || co === 85 || co === 86;
     if (co >= 95) return ["⛈️", "Tormenta"];
     if (ll >= 0.1) return nieva ? ["🌨️", "Nieve"] : ["🌧️", ll < 1 ? "Lluvia débil" : ll < 5 ? "Lluvia" : "Lluvia fuerte"];
     if (co === 45 || co === 48) return ["🌫️", "Niebla"];
@@ -116,12 +116,13 @@ const Tiempo = (() => {
   const grados = v => String(Math.round(v)).replace("-", "−").replace(/^−0$/, "0") + "°";
   const mm = v => coma(v, 1);
   const rumbo = d => RUMBOS[Math.round(d / 45) % 8];
-  const cual = i => { const d = new Date(P.t[ini + i]); return `${DIAS[d.getDay()]} ${d.getDate()}, ${hhmm(d)}`; };
+  const cuando = t => { const d = new Date(t); return `${DIAS[d.getDay()]} ${d.getDate()}, ${hhmm(d)}`; };
+  const cual = i => cuando(P.t[ini + i]);
   const relativo = t => { const d = new Date(t), hoy = new Date(); const m = new Date(); m.setDate(m.getDate() + 1);
     return d.toDateString() === hoy.toDateString() ? "hoy" : d.toDateString() === m.toDateString() ? "mañana" : DIAS[d.getDay()]; };
 
   function resumen() {
-    const k = ini + Math.round(h), [ico, txt] = que(P.ll[k], P.nu[k], P.ll[k] >= 0.1 ? P.cs[k] : P.co[k], P.t[k]);
+    const k = ini + Math.round(h), [ico, txt] = que(P.ll[k], P.nu[k], P.ll[k] >= 0.1 ? P.cs[k] : P.co[k], noche(P.t[k]));
     $("tiempo-hora").textContent = cual(Math.round(h));
     $("tiempo-ahora").innerHTML = `<span class="ti-ico" aria-hidden="true">${ico}</span><b class="ti-grados">${grados(P.te[k])}</b>
       <ul><li><b>${txt}</b> · nubes ${Math.round(P.nu[k])}\u00a0%</li>
@@ -247,9 +248,9 @@ const Tiempo = (() => {
       if (puestos.length >= 14) break;
     }
   }
-  const enRejilla = (a, u, v) => {             // interpolación bilineal; u, v en casillas
-    const c = Math.max(0, Math.min(LADO - 1.001, u)), f = Math.max(0, Math.min(LADO - 1.001, v)), i = Math.floor(c), j = Math.floor(f), p = c - i, q = f - j, k = j * LADO + i;
-    return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + LADO] * (1 - p) + a[k + LADO + 1] * p) * q;
+  const enRejilla = (a, u, v, cols = LADO, filas = LADO) => {             // interpolación bilineal; u, v en casillas
+    const c = Math.max(0, Math.min(cols - 1.001, u)), f = Math.max(0, Math.min(filas - 1.001, v)), i = Math.floor(c), j = Math.floor(f), p = c - i, q = f - j, k = j * cols + i;
+    return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + cols] * (1 - p) + a[k + cols + 1] * p) * q;
   };
   const AZUL = [[.1, 134, 182, 239, 110], [1, 42, 120, 214, 140], [5, 24, 79, 149, 170], [15, 13, 54, 107, 200]];     // mm/h, color y opacidad
   function azul(q) {
@@ -259,6 +260,26 @@ const Tiempo = (() => {
     return AZUL[AZUL.length - 1].slice(1);
   }
   const nube = document.createElement("canvas"); nube.width = nube.height = 64;
+  // nubes en gris y lluvia en azul, suavizadas. U, V: casilla de la rejilla de cada una de las 64 columnas y filas de la imagen;
+  // recorta: se desvanecen en media casilla fuera de la rejilla
+  function mancha(cx, W, H, nu, ll, U, V, cols, filas, recorta) {
+    const c2 = nube.getContext("2d"), im = c2.createImageData(64, 64), fuera = (q, m) => Math.max(0, 1 - 2 * Math.max(0, -q, q - m + 1));
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const u = U[x], v = V[y], borde = recorta ? fuera(u, cols) * fuera(v, filas) : 1; if (!borde) continue;
+      const A = enRejilla(nu, u, v, cols, filas) / 100 * .42, z = azul(enRejilla(ll, u, v, cols, filas)), B = z[3] / 255, T = B + A * (1 - B), o = (y * 64 + x) * 4;
+      [108, 118, 130].forEach((q, c) => { im.data[o + c] = T ? (z[c] * B + q * A * (1 - B)) / T : 0; });
+      im.data[o + 3] = T * 255 * borde;
+    }
+    c2.putImageData(im, 0, 0); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high"; cx.drawImage(nube, 0, 0, W, H);
+  }
+  function signo(cx, x, y, d) { cx.textAlign = "center"; cx.textBaseline = "middle"; cx.font = "24px system-ui, sans-serif"; cx.fillStyle = "#000"; cx.fillText(d, x, y); }
+  function flechaViento(cx, x, y, vx, vy) {    // hacia donde sopla, con los km/h debajo
+    const s = Math.hypot(vx, vy), l = 12 + Math.min(16, s * .4), t = String(Math.round(s));
+    cx.save(); cx.lineCap = cx.lineJoin = "round"; cx.translate(x, y - 5); cx.rotate(Math.atan2(vy, vx));
+    for (const [c, w] of [["rgba(255,255,255,.9)", 5], ["#123f3a", 2.2]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.moveTo(-l / 2, 0); cx.lineTo(l / 2, 0); cx.moveTo(l / 2 - 5, -4.5); cx.lineTo(l / 2, 0); cx.lineTo(l / 2 - 5, 4.5); cx.stroke(); }
+    cx.restore();
+    cx.textAlign = "center"; cx.textBaseline = "middle"; cx.lineJoin = "round"; cx.font = "600 11px system-ui, sans-serif"; cx.lineWidth = 3; cx.strokeStyle = "rgba(255,255,255,.9)"; cx.strokeText(t, x, y + 15); cx.fillStyle = "#123f3a"; cx.fillText(t, x, y + 15);
+  }
   function pintarMapa() {
     if (!mapa || !P.g) return;
     const W = $("tiempo-mapa").clientWidth, H = $("tiempo-mapa").clientHeight, r = Math.min(3, devicePixelRatio || 1); if (!W) return;
@@ -269,30 +290,19 @@ const Tiempo = (() => {
     const vx = P.g.map(q => { const s = j => -q.vi[j] * Math.sin(q.di[j] * Math.PI / 180); return s(k) * (1 - f) + s(k + 1) * f; });
     const vy = P.g.map(q => { const s = j => q.vi[j] * Math.cos(q.di[j] * Math.PI / 180); return s(k) * (1 - f) + s(k + 1) * f; });   // y del lienzo: hacia abajo
     const g = rejilla(P.lat, P.lon), a = mapa.latLngToContainerPoint(g[0]), b = mapa.latLngToContainerPoint(g[g.length - 1]), px = (b.x - a.x) / (LADO - 1), py = (b.y - a.y) / (LADO - 1);
-    // nubes en gris y lluvia en azul, suavizadas
-    const c2 = nube.getContext("2d"), im = c2.createImageData(64, 64);
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
-      const u = ((x + .5) / 64 * W - a.x) / px, v = ((y + .5) / 64 * H - a.y) / py, A = enRejilla(nu, u, v) / 100 * .42, z = azul(enRejilla(ll, u, v)), B = z[3] / 255, T = B + A * (1 - B), o = (y * 64 + x) * 4;
-      [108, 118, 130].forEach((q, c) => { im.data[o + c] = T ? (z[c] * B + q * A * (1 - B)) / T : 0; });
-      im.data[o + 3] = T * 255;
-    }
-    c2.putImageData(im, 0, 0); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high"; cx.drawImage(nube, 0, 0, W, H);
+    const lado = [...Array(64).keys()].map(q => (q + .5) / 64);
+    mancha(cx, W, H, nu, ll, lado.map(q => (q * W - a.x) / px), lado.map(q => (q * H - a.y) / py));
     // dibujo del tiempo y flechas de viento, alternados; en el centro, tu posición
     const cerca = ini + Math.round(h);
-    cx.textAlign = "center"; cx.textBaseline = "middle"; cx.lineCap = cx.lineJoin = "round";
     for (let v = 1; v < LADO - 1; v++) for (let u = 1; u < LADO - 1; u++) {
       const j = v * LADO + u, x = a.x + u * px, y = a.y + v * py;
       if (u === 3 && v === 3) {
         cx.beginPath(); cx.arc(x, y, 7, 0, 7); cx.fillStyle = "#1a73e8"; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = "#fff"; cx.stroke(); continue;
       }
       if (u % 2 && v % 2) {
-        cx.font = "24px system-ui, sans-serif"; cx.fillStyle = "#000"; cx.fillText(que(ll[j], nu[j], ll[j] >= .1 ? P.g[j].cs[cerca] : 0, P.t[cerca])[0], x, y); continue;
+        signo(cx, x, y, que(ll[j], nu[j], ll[j] >= .1 ? P.g[j].cs[cerca] : 0, noche(P.t[cerca]))[0]); continue;
       }
-      const s = Math.hypot(vx[j], vy[j]), l = 12 + Math.min(16, s * .4), an = Math.atan2(vy[j], vx[j]);
-      cx.save(); cx.translate(x, y - 5); cx.rotate(an);
-      for (const [c, w] of [["rgba(255,255,255,.9)", 5], ["#123f3a", 2.2]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.moveTo(-l / 2, 0); cx.lineTo(l / 2, 0); cx.moveTo(l / 2 - 5, -4.5); cx.lineTo(l / 2, 0); cx.lineTo(l / 2 - 5, 4.5); cx.stroke(); }
-      cx.restore();
-      cx.font = "600 11px system-ui, sans-serif"; cx.lineWidth = 3; cx.strokeStyle = "rgba(255,255,255,.9)"; const t = String(Math.round(s)); cx.strokeText(t, x, y + 15); cx.fillStyle = "#123f3a"; cx.fillText(t, x, y + 15);
+      flechaViento(cx, x, y, vx[j], vy[j]);
     }
   }
 
@@ -359,5 +369,6 @@ const Tiempo = (() => {
   setInterval(repasar, 10 * 60000);
   P = leer();
   if (P) buscarPueblo().then(repasar); else mostrar();
-  return { estado: () => ({ P, ini, n, h, mapa }), actualizar };
+  return { estado: () => ({ P, ini, n, h, mapa }), actualizar,
+           pedir, corre, limpia, que, enRejilla, mancha, signo, flechaViento, grados, rumbo, cuando, relativo };      // para tiempo-ruta.js
 })();

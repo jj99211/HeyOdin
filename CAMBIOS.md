@@ -1,5 +1,10 @@
 # Cambios de HeyOdin
 
+## 1.16 (29/12/2026)
+
+- **El tiempo en la zona de una ruta**: con la ruta abierta, 🌦️ enseña en el mapa las nubes, la precipitación y el viento de toda la zona del track, hora a hora, durante tres días. Se mueve con la barra o con ▶, y al tocar el mapa se ve la previsión de ese punto.
+- La última previsión de cada ruta queda guardada para verla sin cobertura.
+
 ## 1.15 (29/12/2026)
 
 - El resumen del tiempo llega un día más lejos: los tres días siguientes, además de las próximas 24 horas.

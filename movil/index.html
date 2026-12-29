@@ -105,8 +105,9 @@
       <li><b>El mapa</b> se mueve y amplía con los dedos. En las rutas es el que VenB móvil guardó; si la ruta no está en VenB móvil, se descarga un mapa básico del IGN en una franja a lo largo del track.</li>
       <li><b>✨ El cielo.</b> Estrellas, constelaciones, planetas y Luna desde tu posición o, con <b>✨</b> en el mapa, desde el punto elegido (por ejemplo, donde vas a dormir). Apunta al cielo con la parte de atrás del móvil y la pantalla lo sigue; si la brújula no acierta, pulsa <b>Ajustar</b> y arrastra hasta que la Luna o una estrella coincida con la real. Si arrastras sin ajustar, deja de seguir al móvil y lo giras con el dedo (<b>🧭</b> vuelve a apuntar). Pellizca para ampliar y toca un astro para saber qué es, hacia dónde mirar y cuándo sale y se pone. Un puño con el brazo estirado son unos 10° de altura. <b>Esta noche</b> dice cuándo anochece, cómo está la Luna y qué planetas se ven. El círculo rojo pone la pantalla en rojo, para no deslumbrarte.</li>
       <li><b>🌦️ El tiempo.</b> En la tarjeta «El cielo», pulsa <b>Ver el tiempo donde estoy</b> (hace falta cobertura). Verás las próximas 24 horas: temperatura, nubes, precipitación, viento, amanecer y anochecer. Mueve la barra, toca la gráfica o pulsa <b>▶</b>: el mapa, de unos 40 km a la redonda, cambia con la hora. Debajo tienes un resumen de los tres días siguientes, sin desglosar por horas. La última previsión queda guardada para verla sin cobertura. <b>Cerrar la previsión</b> la pliega hasta que vuelvas a pedirla; mientras, no se descarga nada.</li>
+      <li><b>🌦️ El tiempo en una ruta.</b> Con la ruta abierta, pulsa <b>🌦️</b> (hace falta cobertura): el mapa enseña las nubes, la precipitación y el viento en toda la zona del track, hora a hora, durante tres días. Mueve la barra o pulsa <b>▶</b> y toca el mapa, o pulsa <b>Estoy aquí</b>, para ver la previsión de ese punto. Mientras tanto no se ven los servicios: vuelven al pulsar <b>✕</b>. La última previsión de cada ruta queda guardada para verla sin cobertura.</li>
     </ol>
-    <p><b>Privacidad.</b> Tu posición se calcula en el móvil y el autor no la recibe. Para descargar los servicios se envía a OpenStreetMap el track o el punto, sin nada más. Si pides el tiempo, se envía a Open-Meteo tu posición redondeada a 1 km; desde entonces, la previsión se actualiza sola al abrir la portada, salvo que la cierres. Con cobertura, las imágenes del mapa que no estén guardadas se piden al IGN o a OpenTopoMap al verlas.</p>
+    <p><b>Privacidad.</b> Tu posición se calcula en el móvil y el autor no la recibe. Para descargar los servicios se envía a OpenStreetMap el track o el punto, sin nada más. Si pides el tiempo, se envía a Open-Meteo tu posición redondeada a 1 km; desde entonces, la previsión se actualiza sola al abrir la portada, salvo que la cierres. El tiempo de una ruta se pide con los puntos de una cuadrícula que cubre su zona, no con el track ni con tu posición. Con cobertura, las imágenes del mapa que no estén guardadas se piden al IGN o a OpenTopoMap al verlas.</p>
   </details>
   <details class="ayuda" id="servidor-caja">
     <summary>Servidor de OpenStreetMap</summary>
@@ -141,9 +142,24 @@
   <div id="mapa"></div>
   <p id="aviso-mapa" hidden></p>
   <p id="aviso-tope" hidden></p>
+  <section id="tiempo-ruta" hidden aria-label="El tiempo en la zona de la ruta">
+    <button type="button" id="tr-cerrar" aria-label="Cerrar el tiempo">✕</button>
+    <p id="tr-estado" role="status" hidden></p>
+    <div id="tr-datos" hidden>
+      <p id="tr-lugar"></p>
+      <div id="tr-ahora"></div>
+      <div class="ti-mando">
+        <button type="button" class="boton principal" id="tr-anima" aria-label="Ver pasar las horas">▶</button>
+        <input type="range" id="tr-barra" min="0" max="72" step="1" value="0" aria-label="Hora de la previsión">
+        <b id="tr-hora"></b>
+      </div>
+      <p class="tr-fuente"><span id="tr-cuando"></span> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Toca el mapa para ver otro punto.</p>
+    </div>
+  </section>
   <div id="botones-ruta">
     <button type="button" class="boton principal" id="estoy-aqui"><span aria-hidden="true">📍</span> Estoy aquí</button>
     <button type="button" class="boton" id="centrar" title="Centrar el mapa en tu posición" aria-label="Centrar el mapa en tu posición" hidden>⌖</button>
+    <button type="button" class="boton" id="ver-tiempo" title="El tiempo en la zona de la ruta" aria-label="El tiempo en la zona de la ruta" aria-pressed="false" hidden>🌦️</button>
     <button type="button" class="boton" id="actualizar" title="Vuelve a descargar los servicios (hace falta cobertura)">↻ Servicios</button>
   </div>
   <p id="pista"></p>
@@ -239,6 +255,7 @@
 <script src="servicios.js"></script>
 <script src="cielo.js"></script>
 <script src="actualizar.js" data-nombre="HeyOdin" data-color="#123f3a"></script>
+<script src="tiempo-ruta.js"></script>
 <script src="app.js"></script>
 <script src="tiempo.js"></script>
 </body>

@@ -206,7 +206,7 @@ async function pintarLista() {
 async function borrarRuta(id) {
   const m = meta();
   if (!confirm(`¿Borrar «${m.rutas[id] ? m.rutas[id].nombre : id}» del móvil?`)) return;
-  try { await (await caches.open(CACHE_RUTAS)).delete(claveDatos(id)); await caches.delete(CACHE_MAPA_RUTA + id); } catch (e) {}
+  try { await (await caches.open(CACHE_RUTAS)).delete(claveDatos(id)); await TiempoRuta.borrar(id); await caches.delete(CACHE_MAPA_RUTA + id); } catch (e) {}
   delete m.rutas[id]; guardarMeta(m); pintarLista();
 }
 
@@ -435,6 +435,7 @@ function prepararMapa() {
   mapa.on("moveend", pintarServicios);
 }
 function mostrarPantalla(titulo) {
+  TiempoRuta.cerrar(); $("ver-tiempo").hidden = MODO === "lugar";
   $("pantalla-lista").hidden = true; $("pantalla-ruta").hidden = false; document.body.classList.add("en-ruta");
   $("ruta-nombre").textContent = titulo; $("resultado").hidden = true;
   $("actualizar").hidden = MODO === "lugar";
@@ -464,6 +465,7 @@ function repartir(lista, z) {
 function pintarServicios() {
   if (!capaServ) return;
   capaServ.clearLayers();
+  if (TiempoRuta.activo()) { $("aviso-tope").hidden = true; return; }      // con el tiempo a la vista, sin servicios
   const vista = mapa.getBounds(), b = vista.pad(0.15), z = mapa.getZoom(), chico = z < 13;
   const todos = SERV.filter(s => ELEGIDAS.has(s.c) && b.contains([s.la, s.lo])), ver = repartir(todos, z);
   for (const s of ver) {
@@ -590,6 +592,7 @@ function seleccionar(lat, lon, origen, prec, quieto) {
   if (!Rt) return;
   ponerMarca(lat, lon, origen, prec);
   if (!quieto && origen === "gps") mapa.setView([lat, lon], Math.max(mapa.getZoom() || 0, 14));
+  if (TiempoRuta.activo()) { TiempoRuta.punto(lat, lon, origen); return; }
   const c = masCercano(lat, lon), p = Rt.pts[c.i];
   if (c.d > Rt.franja) { pintarFuera(c, p, origen, prec); return; }
   let s = `<p class="dato">${origen === "gps" ? "📍 Tu posición" : "Punto elegido en el mapa"}${prec ? ` (±${coma(prec)} m)` : ""} · km <b>${kmTxt(p[2])}</b> de la ruta${c.d > 30 ? ` (a ${distTxt(c.d)} del track)` : ""}${paso ? ` · paso previsto ${diaHora(paso(p[2]))} h` : ""}</p>`;
@@ -656,6 +659,7 @@ $("actualizar").onclick = async () => {
   if (ok) abrirRuta(rutaId, false); else alert("No se han podido descargar los servicios. Comprueba la cobertura.");
 };
 function cerrarRuta() {
+  TiempoRuta.cerrar();
   $("pantalla-ruta").hidden = true; $("pantalla-lista").hidden = false; document.body.classList.remove("en-ruta");
   Rt = null; LG = null; SERV = []; MODO = "ruta"; if (marca) { mapa.removeLayer(marca); marca = null; }
   pintarLista();
